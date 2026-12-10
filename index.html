@@ -71,10 +71,16 @@
     transition: transform .1s, opacity .2s;
   }
   .btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .btn:active { transform: scale(.96); }
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   .btn.sell { background: linear-gradient(135deg, #2fbf71, #26a05e); padding: 7px 10px; font-size: .82rem; width: auto; }
   .btn.up { background: linear-gradient(135deg, #e08c2f, #c2622f); }
   .btn.free { background: linear-gradient(135deg, #2fbf71, #26a05e); }
+  .btn.farm {
+    background: linear-gradient(135deg, #2fbf71, #26a05e);
+    font-size: 2.4rem; padding: 34px; margin: 16px auto; letter-spacing: 4px;
+    width: auto; min-width: 220px; user-select: none; -webkit-user-select: none;
+  }
   .spin-info { text-align: center; margin-top: 9px; color: #9aa0c3; min-height: 1.3em; font-size: .9rem; }
 
   /* Инвентарь */
@@ -124,6 +130,13 @@
   .advent-day.today .btn { width: auto; margin: 0 auto; padding: 6px 10px; font-size: .75rem; }
   .advent-day.locked { opacity: .55; }
 
+  /* Фарм: всплывающие «+1 ₽» над кнопкой */
+  .float-money {
+    position: fixed; pointer-events: none; z-index: 15;
+    font-weight: 700; font-size: 1.1rem; color: var(--gold);
+    text-shadow: 0 1px 4px #000;
+  }
+
   /* Конфетти */
   .confetti {
     position: fixed; top: -20px; width: 10px; height: 14px;
@@ -161,6 +174,7 @@
   <button class="tab-btn active" data-tab="pgWheels">🎡 Колёса</button>
   <button class="tab-btn" data-tab="pgUpgrade">⚒️ Улучшение</button>
   <button class="tab-btn" data-tab="pgInventory">🎒 Инвентарь и биржа</button>
+  <button class="tab-btn" data-tab="pgFarm">💵 Фарм денег</button>
   <button class="tab-btn" data-tab="pgPromo">🎟 Промокоды</button>
   <button class="tab-btn" data-tab="pgAdvent">📅 Адвент-календарь</button>
 </div>
@@ -221,6 +235,17 @@
     </section>
   </div>
 
+  <!-- ФАРМ ДЕНЕГ -->
+  <div class="tab-page" id="pgFarm">
+    <section>
+      <h2>💵 Фарм денег</h2>
+      <p class="spin-info">Каждый клик по кнопке — 1 ₽ на баланс</p>
+      <button class="btn farm" id="farmBtn">76</button>
+      <p class="up-chance">Кликов сделано: <b id="farmClicks">0</b></p>
+      <p class="spin-info" style="font-size:1rem">Заработано фармом: <b id="farmEarned" style="color:var(--gold)">0</b> ₽</p>
+    </section>
+  </div>
+
   <!-- ПРОМОКОДЫ -->
   <div class="tab-page" id="pgPromo">
     <section>
@@ -274,7 +299,7 @@ const WHEEL2 = [
   { name: "Немцы",           rarity: "с", label: "Секрет",     value: 440, emoji: "🇩🇪", weight: 1 },
 ];
 
-const COST1 = 15, COST2 = 7;
+const COST1 = 50, COST2 = 67;
 /* Шансы улучшения по редкости ЦЕЛИ; цель «Бомж» — 95% (в вашем списке его не было) */
 const UPGRADE_CHANCE = { "б": 95.0, "о": 88.0, "н": 75.5, "р": 50.0, "э": 37.6, "л": 16.2, "с": 3.6 };
 const RANK = { "б": 0, "о": 1, "н": 2, "р": 3, "э": 4, "л": 5, "с": 6 };
@@ -306,6 +331,8 @@ try {
 if (!state || typeof state !== "object") {
   state = { coins: 500, inventory: [], promoUsed: [], freeSpins: 0, advent: null };
 }
+state.farmClicks = state.farmClicks || 0;
+state.farmEarned = state.farmEarned || 0;
 let uidCounter = state.inventory.reduce((m, it) => Math.max(m, it.uid || 0), 0);
 function save() { localStorage.setItem("kazik30", JSON.stringify(state)); }
 function $(id) { return document.getElementById(id); }
@@ -487,6 +514,33 @@ function createWheel({ canvasId, btnId, infoId, prizes, cost, isFreeSpinEligible
 
 createWheel({ canvasId: "wheel1", btnId: "spin1Btn", infoId: "info1", prizes: WHEEL1, cost: COST1, isFreeSpinEligible: true });
 createWheel({ canvasId: "wheel2", btnId: "spin2Btn", infoId: "info2", prizes: WHEEL2, cost: COST2, isFreeSpinEligible: false });
+
+/* ================= ФАРМ ДЕНЕГ ================= */
+$("farmClicks").textContent = state.farmClicks;
+$("farmEarned").textContent = state.farmEarned;
+
+$("farmBtn").addEventListener("click", (e) => {
+  state.coins += 1;
+  state.farmClicks += 1;
+  state.farmEarned += 1;
+  save();
+  updateHUD();
+  $("farmClicks").textContent = state.farmClicks;
+  $("farmEarned").textContent = state.farmEarned;
+
+  // всплывающее «+1 ₽» из точки клика
+  const flo = document.createElement("div");
+  flo.className = "float-money";
+  flo.textContent = "+1 ₽";
+  flo.style.left = (e.clientX - 10 + (Math.random() * 30 - 15)) + "px";
+  flo.style.top = (e.clientY - 20) + "px";
+  document.body.appendChild(flo);
+  flo.animate([
+    { transform: "translateY(0)", opacity: 1 },
+    { transform: "translateY(-60px)", opacity: 0 }
+  ], { duration: 700, easing: "ease-out" });
+  setTimeout(() => flo.remove(), 700);
+});
 
 /* ================= УЛУЧШЕНИЕ ================= */
 function renderUpgradeForm() {
@@ -682,4 +736,5 @@ renderAdvent();
 </script>
 </body>
 </html>
+
 
