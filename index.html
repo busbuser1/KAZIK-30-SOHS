@@ -81,7 +81,41 @@
     font-size: 2.4rem; padding: 34px; margin: 16px auto; letter-spacing: 4px;
     width: auto; min-width: 220px; user-select: none; -webkit-user-select: none;
   }
+  .btn.pinata { background: linear-gradient(135deg, #e0437a, #c2185b); margin-top: 14px; }
   .spin-info { text-align: center; margin-top: 9px; color: #9aa0c3; min-height: 1.3em; font-size: .9rem; }
+
+  /* Пиньята */
+  .pinata-stage {
+    min-height: 200px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 12px;
+  }
+  .pinata-emoji { font-size: 7rem; display: inline-block; cursor: pointer; filter: drop-shadow(0 8px 14px rgba(0,0,0,.5)); }
+  .pinata-img { width: 170px; height: 170px; object-fit: contain; cursor: pointer; }
+  @keyframes pinataShake {
+    0%   { transform: rotate(0deg) translateY(0); }
+    20%  { transform: rotate(-14deg) translateY(-14px); }
+    40%  { transform: rotate(12deg) translateY(4px); }
+    60%  { transform: rotate(-9deg) translateY(-8px); }
+    80%  { transform: rotate(7deg) translateY(2px); }
+    100% { transform: rotate(0deg) translateY(0); }
+  }
+  .pinata-hit { animation: pinataShake .28s linear 6; }
+  .reveal-card {
+    display: none;
+    background: #22284a; border: 1px solid var(--accent); border-radius: 14px;
+    padding: 14px; margin-top: 14px; text-align: center;
+    animation: revealPop .4s ease-out;
+  }
+  .reveal-card.show { display: block; }
+  @keyframes revealPop {
+    from { transform: scale(.6); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .reveal-card .r-emoji { font-size: 3.4rem; }
+  .reveal-card img.r-photo { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; }
+  .reveal-card .r-name { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+  .reveal-card .r-price { color: var(--gold); font-size: .95rem; margin-top: 2px; }
 
   /* Инвентарь */
   .inv-list { display: flex; flex-direction: column; gap: 9px; max-height: 360px; overflow-y: auto; }
@@ -174,6 +208,7 @@
   <button class="tab-btn active" data-tab="pgWheels">🎡 Колёса</button>
   <button class="tab-btn" data-tab="pgUpgrade">⚒️ Улучшение</button>
   <button class="tab-btn" data-tab="pgInventory">🎒 Инвентарь и биржа</button>
+  <button class="tab-btn" data-tab="pgPinata">🪅 Пиньяты</button>
   <button class="tab-btn" data-tab="pgFarm">💵 Фарм денег</button>
   <button class="tab-btn" data-tab="pgPromo">🎟 Промокоды</button>
   <button class="tab-btn" data-tab="pgAdvent">📅 Адвент-календарь</button>
@@ -235,6 +270,23 @@
     </section>
   </div>
 
+  <!-- ПИНЬАТЫ -->
+  <div class="tab-page" id="pgPinata">
+    <section>
+      <h2>🪅 Новогодняя пиньята — <s>1999 ₽</s> <span style="color:var(--gold)">1009 ₽</span></h2>
+      <p class="spin-info">Разбей пиньяту — внутри крутые игровые призы!</p>
+      <div class="pinata-stage">
+        <span class="pinata-emoji" id="pinataObj">🪅</span>
+      </div>
+      <button class="btn pinata" id="pinataBtn">Разбить пиньяту! (1009 ₽)</button>
+      <div class="reveal-card" id="pinataResult"></div>
+      <p class="spin-info" style="opacity:.6;margin-top:10px">
+        Дешёвый микрофон 40% · Игровой коврик 25% · Игровая мышь 65 — 18% ·
+        Клавиатура REDRAGON 12% · Системный блок 4,5% · Золотой монитор LOC 0,5%
+      </p>
+    </section>
+  </div>
+
   <!-- ФАРМ ДЕНЕГ -->
   <div class="tab-page" id="pgFarm">
     <section>
@@ -254,7 +306,7 @@
         <input id="promoInput" placeholder="Впишите промокод" autocomplete="off">
         <button class="btn" id="promoBtn" style="width:auto;padding:11px 20px">Активировать</button>
       </div>
-      <p class="promo-note">Каждый промокод работает один раз.<br>Коды можно найти... а, нет. Секрет 🤫</p>
+      <p class="promo-note">Каждый промокод работает один раз.<br>Победившие коды: <b>QuickByte · ZenMode · FREENAM · Sigma · SIXSEVEN</b></p>
     </section>
   </div>
 
@@ -280,15 +332,16 @@
    ПРЕДМЕТЫ И КОЛЁСА
    Чтобы поставить свои фото-стикеры: положите файл рядом с
    index.html и замените emoji: "🍫" на img: "chocopai.jpg".
+   Работает и для колёс, и для пиньяты, и для инвентаря.
    ============================================================ */
 const WHEEL1 = [
-  { name: "Карандаш",     rarity: "б", label: "Бомж",       value: 5,   emoji: "✏️", weight: 40  },
-  { name: "Ластик",       rarity: "о", label: "Обычное",    value: 10,  emoji: "🔳", weight: 27  },
-  { name: "Ручка",        rarity: "н", label: "Необычно",   value: 20,  emoji: "🖊️", weight: 17  },
-  { name: "Листок",       rarity: "р", label: "Редко",      value: 35,  emoji: "📃", weight: 9   },
-  { name: "Тетрадь",      rarity: "э", label: "Эпик",       value: 52,  emoji: "📒", weight: 5   },
-  { name: "Учебник",      rarity: "л", label: "Легендарно", value: 67,  emoji: "📓", weight: 1.5 },
-  { name: "Наушки ИПХОН", rarity: "с", label: "Секрет",     value: 999, emoji: "🎧", weight: 0.5 },
+  { name: "Карандаш",     rarity: "б", label: "Бомж",       value: 5,    emoji: "✏️", weight: 40  },
+  { name: "Ластик",       rarity: "о", label: "Обычное",    value: 10,   emoji: "🔳", weight: 27  },
+  { name: "Ручка",        rarity: "н", label: "Необычно",   value: 20,   emoji: "🖊️", weight: 17  },
+  { name: "Листок",       rarity: "р", label: "Редко",      value: 35,   emoji: "📃", weight: 9   },
+  { name: "Тетрадь",      rarity: "э", label: "Эпик",       value: 52,   emoji: "📒", weight: 5   },
+  { name: "Учебник",      rarity: "л", label: "Легендарно", value: 67,   emoji: "📓", weight: 1.5 },
+  { name: "Наушки ИПХОН", rarity: "с", label: "Секрет",     value: 999,  emoji: "🎧", weight: 0.5 },
 ];
 const WHEEL2 = [
   { name: "ЧОКОПАЙ",         rarity: "о", label: "Обычно",     value: 25,  emoji: "🍫", weight: 45 },
@@ -299,21 +352,29 @@ const WHEEL2 = [
   { name: "Немцы",           rarity: "с", label: "Секрет",     value: 440, emoji: "🇩🇪", weight: 1 },
 ];
 
+/* ПИНЬАТА: призы и шансы. img: null — замените на "файл.jpg" для фото */
+const PINATA_PRIZES = [
+  { name: "Дешёвый микрофон",        rarity: "о", label: "Обычное",     value: 199,  emoji: "🎤", weight: 40  },
+  { name: "Игровой коврик",          rarity: "н", label: "Необычно",    value: 399,  emoji: "🟪", weight: 25  },
+  { name: "Игровая мышь 65",         rarity: "р", label: "Редко",       value: 789,  emoji: "🖱️", weight: 18  },
+  { name: "Клавиатура REDRAGON",     rarity: "э", label: "Эпик",        value: 1024, emoji: "⌨️", weight: 12  },
+  { name: "Игровой системный блок",  rarity: "л", label: "Легендарно",  value: 1789, emoji: "🖥️", weight: 4.5 },
+  { name: "Золотой монитор LOC",     rarity: "с", label: "Секрет",      value: 9999, emoji: "🏆", weight: 0.5 },
+];
+const PINATA_COST = 1009;
+
 const COST1 = 50, COST2 = 67;
 /* Шансы улучшения по редкости ЦЕЛИ; цель «Бомж» — 95% (в вашем списке его не было) */
 const UPGRADE_CHANCE = { "б": 95.0, "о": 88.0, "н": 75.5, "р": 50.0, "э": 37.6, "л": 16.2, "с": 3.6 };
 const RANK = { "б": 0, "о": 1, "н": 2, "р": 3, "э": 4, "л": 5, "с": 6 };
 const RARE_LABEL = { "б": "Бомж", "о": "Обычное", "н": "Необычно", "р": "Редко", "э": "Эпик", "л": "Легендарно", "с": "Секрет" };
 
-/* Секретные промокоды — на странице нигде не светятся */
 const PROMOS = {
-  "QUICKBYTE":   { type: "coins", amount: 100, msg: "+100 ₽ на баланс!" },
-  "ZENMODE":     { type: "coins", amount: 500, msg: "+500 ₽ на баланс!" },
-  "FREENAM":     { type: "spin1",              msg: "1 бесплатный прокрут колеса предметов!" },
-  "SIGMA":       { type: "coins", amount: 999, msg: "+999 ₽ на баланс!" },
-  "SIXSEVEN":    { type: "coins", amount: 670, msg: "+670 ₽ на баланс!" },
-  "FIZIKASTREM": { type: "coins", amount: 420, msg: "+420 ₽ на баланс!" },
-  "BUSBUSER1":   { type: "spin1",              msg: "1 бесплатный прокрут колеса предметов!" },
+  "QUICKBYTE": { type: "coins", amount: 100, msg: "+100 ₽ на баланс!" },
+  "ZENMODE":   { type: "coins", amount: 500, msg: "+500 ₽ на баланс!" },
+  "FREENAM":   { type: "spin1",              msg: "1 бесплатный прокрут колеса предметов!" },
+  "SIGMA":     { type: "coins", amount: 999, msg: "+999 ₽ на баланс!" },
+  "SIXSEVEN":  { type: "coins", amount: 670, msg: "+670 ₽ на баланс!" },
 };
 
 const ADVENT_REWARDS = [
@@ -518,6 +579,69 @@ function createWheel({ canvasId, btnId, infoId, prizes, cost, isFreeSpinEligible
 createWheel({ canvasId: "wheel1", btnId: "spin1Btn", infoId: "info1", prizes: WHEEL1, cost: COST1, isFreeSpinEligible: true });
 createWheel({ canvasId: "wheel2", btnId: "spin2Btn", infoId: "info2", prizes: WHEEL2, cost: COST2, isFreeSpinEligible: false });
 
+/* ================= ПИНЬАТА ================= */
+let pinataOpening = false;
+
+$("pinataObj").addEventListener("click", () => {
+  if (!pinataOpening) $("pinataBtn").click();
+});
+
+$("pinataBtn").addEventListener("click", () => {
+  if (pinataOpening) return;
+  if (state.coins < PINATA_COST) {
+    showToast("Не хватает рублей на пиньяту! Фарми на вкладке «Фарм денег» 💸");
+    return;
+  }
+  pinataOpening = true;
+  $("pinataBtn").disabled = true;
+  state.coins -= PINATA_COST;
+  updateHUD();
+
+  // взвешенный выбор приза
+  const total = PINATA_PRIZES.reduce((s, p) => s + p.weight, 0);
+  let r = Math.random() * total, idx = PINATA_PRIZES.length - 1;
+  for (let i = 0; i < PINATA_PRIZES.length; i++) {
+    r -= PINATA_PRIZES[i].weight;
+    if (r <= 0) { idx = i; break; }
+  }
+  const prize = PINATA_PRIZES[idx];
+
+  // анимация: пиньята трясётся и лопается
+  const obj = $("pinataObj");
+  $("pinataResult").classList.remove("show");
+  obj.classList.remove("pinata-hit");
+  void obj.offsetWidth; // перезапуск анимации
+  obj.classList.add("pinata-hit");
+
+  setTimeout(() => {
+    obj.classList.remove("pinata-hit");
+    uidCounter++;
+    state.inventory.push({
+      uid: uidCounter, wheel: 0, // пиньята-призы нельзя улучшать
+      name: prize.name, rarity: prize.rarity, label: prize.label,
+      value: prize.value, emoji: prize.emoji, img: prize.img || null
+    });
+    save(); updateHUD(); renderUpgradeForm();
+
+    const isSecret = prize.rarity === "с";
+    confettiBurst(isSecret ? 100 : 50);
+
+    const sticker = prize.img
+      ? `<img class="r-photo" src="${prize.img}">`
+      : `<div class="r-emoji">${prize.emoji}</div>`;
+    const card = $("pinataResult");
+    card.innerHTML = `
+      ${sticker}
+      <div class="r-name">${isSecret ? "🌟 СЕКРЕТ! " : "🎉 Из пиньяты выпало: "}${prize.name}</div>
+      <div class="r-price">${prize.label} · стоит ${prize.value} ₽ · уже в инвентаре</div>`;
+    card.classList.add("show");
+
+    showToast(`${isSecret ? "🌟 СЕКРЕТНОЕ ВЫПАДЕНИЕ! " : "🪅 "}${prize.name} (${prize.label})!`);
+    pinataOpening = false;
+    $("pinataBtn").disabled = false;
+  }, 1700); // 6 трясок по ~0,28с = как раз к этому моменту
+});
+
 /* ================= ФАРМ ДЕНЕГ ================= */
 $("farmClicks").textContent = state.farmClicks;
 $("farmEarned").textContent = state.farmEarned;
@@ -531,7 +655,6 @@ $("farmBtn").addEventListener("click", (e) => {
   $("farmClicks").textContent = state.farmClicks;
   $("farmEarned").textContent = state.farmEarned;
 
-  // всплывающее «+1 ₽» из точки клика
   const flo = document.createElement("div");
   flo.className = "float-money";
   flo.textContent = "+1 ₽";
@@ -549,9 +672,9 @@ $("farmBtn").addEventListener("click", (e) => {
 function renderUpgradeForm() {
   const from = $("upFrom");
   const savedUid = +from.value || 0;
-  const stillThere = state.inventory.some(i => i.uid === savedUid);
+  const stillThere = state.inventory.some(i => i.uid === savedUid && i.wheel !== 0);
   from.innerHTML = '<option value="">— выберите предмет из инвентаря —</option>';
-  state.inventory.forEach(it => {
+  state.inventory.filter(it => it.wheel !== 0).forEach(it => {
     const o = document.createElement("option");
     o.value = it.uid;
     o.textContent = `${it.emoji} ${it.name} (${it.label}, колесо ${it.wheel})`;
@@ -665,7 +788,7 @@ $("promoBtn").addEventListener("click", () => {
   if (promo.type === "spin1") state.freeSpins += 1;
   save(); updateHUD(); updateSpinButtons();
   $("promoInput").value = "";
-  showToast(`🎟 Промокод активирован: ${promo.msg}`);
+  showToast(`🎟 Промокод ${code}: ${promo.msg}`);
   confettiBurst(25);
 });
 $("promoInput").addEventListener("keydown", e => { if (e.key === "Enter") $("promoBtn").click(); });
@@ -739,5 +862,6 @@ renderAdvent();
 </script>
 </body>
 </html>
+
 
 
