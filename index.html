@@ -46,7 +46,7 @@
   .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   .tab-btn.admin-btn { border-color: #e05555; color: #e05555; }
   .tab-btn.admin-btn.active { background: #e05555; color: #fff; }
-  #adminTabBtn { display: none; } /* появляется только после промокода UPredSKY */
+  #adminTabBtn { display: none; } /* показывается только после промокода UPredSKY */
 
   main { max-width: 1150px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
   section {
@@ -906,8 +906,7 @@ $("promoBtn").addEventListener("click", () => {
 $("promoInput").addEventListener("keydown", e => { if (e.key === "Enter") $("promoBtn").click(); });
 
 /* ================= АДМИН-КОМАНДЫ ================= */
-<button class="tab-btn admin-btn" data-tab="pgAdmin" id="adminTabBtn">🛠 Админ</button>
-<button class="tab-btn" data-tab="pgAdvent">📅 Адвент-календарь</button>function adminLog(msg, cls) {
+function adminLog(msg, cls) {
   const box = $("adminLog");
   const line = document.createElement("div");
   line.className = cls || "info";
@@ -1069,8 +1068,6 @@ renderAdvent();
 </script>
 </body>
 </html>
-
-
 
 
 
