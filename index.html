@@ -308,9 +308,8 @@
         <input id="promoInput" placeholder="Впишите промокод" autocomplete="off">
         <button class="btn" id="promoBtn" style="width:auto;padding:11px 20px">Активировать</button>
       </div>
-      <p class="promo-note">Каждый промокод работает один раз.<br>
-      Победившие коды: <b>QuickByte · ZenMode · FREENAM · Sigma · SIXSEVEN ·
-      PINIATAFREE · NEW YEAR PUNIATA · INOLLE · iphone</b></p>
+      <p class="promo-note">Секретные промокоды существуют, но какие — никому не рассказываем 🤫<br>
+      Если узнали код — впишите его и нажмите «Активировать». Каждый работает один раз.</p>
     </section>
   </div>
 
@@ -368,11 +367,12 @@ const PINATA_PRIZES = [
 const PINATA_COST = 1009;
 
 const COST1 = 50, COST2 = 67;
-/* Шансы улучшения по редкости ЦЕЛИ; цель «Бомж» — 95% (в вашем списке его не было) */
+/* Шансы улучшения по редкости ЦЕЛИ; цель «Бомж» — 95% */
 const UPGRADE_CHANCE = { "б": 95.0, "о": 88.0, "н": 75.5, "р": 50.0, "э": 37.6, "л": 16.2, "с": 3.6 };
 const RANK = { "б": 0, "о": 1, "н": 2, "р": 3, "э": 4, "л": 5, "с": 6 };
 const RARE_LABEL = { "б": "Бомж", "о": "Обычное", "н": "Необычно", "р": "Редко", "э": "Эпик", "л": "Легендарно", "с": "Секрет" };
 
+/* Секретные промокоды — видны только вам, игроки их не видят в интерфейсе */
 const PROMOS = {
   "QUICKBYTE":        { type: "coins",  amount: 100, msg: "+100 ₽ на баланс!" },
   "ZENMODE":          { type: "coins",  amount: 500, msg: "+500 ₽ на баланс!" },
@@ -621,7 +621,6 @@ $("pinataBtn").addEventListener("click", () => {
   $("pinataBtn").disabled = true;
   updateHUD();
 
-  // взвешенный выбор приза
   const total = PINATA_PRIZES.reduce((s, p) => s + p.weight, 0);
   let r = Math.random() * total, idx = PINATA_PRIZES.length - 1;
   for (let i = 0; i < PINATA_PRIZES.length; i++) {
@@ -630,7 +629,6 @@ $("pinataBtn").addEventListener("click", () => {
   }
   const prize = PINATA_PRIZES[idx];
 
-  // анимация: пиньята трясётся и лопается
   const obj = $("pinataObj");
   $("pinataResult").classList.remove("show");
   obj.classList.remove("pinata-hit");
@@ -825,7 +823,7 @@ $("promoBtn").addEventListener("click", () => {
   }
   save(); updateHUD(); updateSpinButtons(); updatePinataButton();
   $("promoInput").value = "";
-  showToast(`🎟 Промокод ${code}: ${promo.msg}`);
+  showToast(`🎟 Промокод активирован: ${promo.msg}`);
   confettiBurst(25);
 });
 $("promoInput").addEventListener("keydown", e => { if (e.key === "Enter") $("promoBtn").click(); });
@@ -901,6 +899,7 @@ renderAdvent();
 </script>
 </body>
 </html>
+
 
 
 
