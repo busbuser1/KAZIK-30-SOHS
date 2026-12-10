@@ -82,6 +82,7 @@
     width: auto; min-width: 220px; user-select: none; -webkit-user-select: none;
   }
   .btn.pinata { background: linear-gradient(135deg, #e0437a, #c2185b); margin-top: 14px; }
+  .btn.pinata.free { background: linear-gradient(135deg, #2fbf71, #26a05e); }
   .spin-info { text-align: center; margin-top: 9px; color: #9aa0c3; min-height: 1.3em; font-size: .9rem; }
 
   /* Пиньята */
@@ -202,6 +203,7 @@
   <span>💰 Баланс: <b id="coins">0</b> ₽</span>
   <span>🎒 Предметов: <b id="invCount">0</b></span>
   <span>🎁 Бесплатных прокрутов: <b id="freeSpins">0</b></span>
+  <span>🪅 Бесплатных пиньят: <b id="freePinatas">0</b></span>
 </div>
 
 <div class="tabs">
@@ -306,7 +308,9 @@
         <input id="promoInput" placeholder="Впишите промокод" autocomplete="off">
         <button class="btn" id="promoBtn" style="width:auto;padding:11px 20px">Активировать</button>
       </div>
-      <p class="promo-note">Каждый промокод работает один раз.<br>Победившие коды: <b>QuickByte · ZenMode · FREENAM · Sigma · SIXSEVEN</b></p>
+      <p class="promo-note">Каждый промокод работает один раз.<br>
+      Победившие коды: <b>QuickByte · ZenMode · FREENAM · Sigma · SIXSEVEN ·
+      PINIATAFREE · NEW YEAR PUNIATA · INOLLE · iphone</b></p>
     </section>
   </div>
 
@@ -370,11 +374,15 @@ const RANK = { "б": 0, "о": 1, "н": 2, "р": 3, "э": 4, "л": 5, "с": 6 };
 const RARE_LABEL = { "б": "Бомж", "о": "Обычное", "н": "Необычно", "р": "Редко", "э": "Эпик", "л": "Легендарно", "с": "Секрет" };
 
 const PROMOS = {
-  "QUICKBYTE": { type: "coins", amount: 100, msg: "+100 ₽ на баланс!" },
-  "ZENMODE":   { type: "coins", amount: 500, msg: "+500 ₽ на баланс!" },
-  "FREENAM":   { type: "spin1",              msg: "1 бесплатный прокрут колеса предметов!" },
-  "SIGMA":     { type: "coins", amount: 999, msg: "+999 ₽ на баланс!" },
-  "SIXSEVEN":  { type: "coins", amount: 670, msg: "+670 ₽ на баланс!" },
+  "QUICKBYTE":        { type: "coins",  amount: 100, msg: "+100 ₽ на баланс!" },
+  "ZENMODE":          { type: "coins",  amount: 500, msg: "+500 ₽ на баланс!" },
+  "FREENAM":          { type: "spin1",               msg: "1 бесплатный прокрут колеса предметов!" },
+  "SIGMA":            { type: "coins",  amount: 999, msg: "+999 ₽ на баланс!" },
+  "SIXSEVEN":         { type: "coins",  amount: 670, msg: "+670 ₽ на баланс!" },
+  "PINIATAFREE":      { type: "pinata",              msg: "1 бесплатная пиньята!" },
+  "NEW YEAR PUNIATA": { type: "pinata",              msg: "1 бесплатная пиньята!" },
+  "INOLLE":           { type: "pinata",              msg: "1 бесплатная пиньята!" },
+  "IPHONE":           { type: "item",  item: "Наушки ИПХОН", msg: "Наушки ИПХОН отправлены в инвентарь!" },
 };
 
 const ADVENT_REWARDS = [
@@ -397,6 +405,7 @@ if (!state || typeof state !== "object") {
 }
 state.farmClicks = state.farmClicks || 0;
 state.farmEarned = state.farmEarned || 0;
+state.freePinatas = state.freePinatas || 0;
 let uidCounter = state.inventory.reduce((m, it) => Math.max(m, it.uid || 0), 0);
 function save() { localStorage.setItem("kazik30", JSON.stringify(state)); }
 function $(id) { return document.getElementById(id); }
@@ -497,6 +506,17 @@ function updateSpinButtons() {
   }
 }
 
+function updatePinataButton() {
+  const b = $("pinataBtn");
+  if (state.freePinatas > 0) {
+    b.classList.add("free");
+    b.textContent = "Разбить бесплатно! 🪅";
+  } else {
+    b.classList.remove("free");
+    b.textContent = "Разбить пиньяту! (1009 ₽)";
+  }
+}
+
 function createWheel({ canvasId, btnId, infoId, prizes, cost, isFreeSpinEligible }) {
   const canvas = $(canvasId), ctx = canvas.getContext("2d");
   const R = 300, C = 300;
@@ -588,13 +608,17 @@ $("pinataObj").addEventListener("click", () => {
 
 $("pinataBtn").addEventListener("click", () => {
   if (pinataOpening) return;
-  if (state.coins < PINATA_COST) {
+  let usedFree = false;
+  if (state.freePinatas > 0) {
+    state.freePinatas--; usedFree = true;
+  } else if (state.coins < PINATA_COST) {
     showToast("Не хватает рублей на пиньяту! Фарми на вкладке «Фарм денег» 💸");
     return;
+  } else {
+    state.coins -= PINATA_COST;
   }
   pinataOpening = true;
   $("pinataBtn").disabled = true;
-  state.coins -= PINATA_COST;
   updateHUD();
 
   // взвешенный выбор приза
@@ -636,10 +660,11 @@ $("pinataBtn").addEventListener("click", () => {
       <div class="r-price">${prize.label} · стоит ${prize.value} ₽ · уже в инвентаре</div>`;
     card.classList.add("show");
 
-    showToast(`${isSecret ? "🌟 СЕКРЕТНОЕ ВЫПАДЕНИЕ! " : "🪅 "}${prize.name} (${prize.label})!`);
+    showToast(`${usedFree ? "🎁 Бесплатная пиньята: " : isSecret ? "🌟 СЕКРЕТНОЕ ВЫПАДЕНИЕ! " : "🪅 "}${prize.name} (${prize.label})!`);
     pinataOpening = false;
     $("pinataBtn").disabled = false;
-  }, 1700); // 6 трясок по ~0,28с = как раз к этому моменту
+    updatePinataButton();
+  }, 1700);
 });
 
 /* ================= ФАРМ ДЕНЕГ ================= */
@@ -786,7 +811,19 @@ $("promoBtn").addEventListener("click", () => {
   state.promoUsed.push(code);
   if (promo.type === "coins") state.coins += promo.amount;
   if (promo.type === "spin1") state.freeSpins += 1;
-  save(); updateHUD(); updateSpinButtons();
+  if (promo.type === "pinata") state.freePinatas += 1;
+  if (promo.type === "item") {
+    const tpl = WHEEL1.find(p => p.name === promo.item) || WHEEL2.find(p => p.name === promo.item) || PINATA_PRIZES.find(p => p.name === promo.item);
+    if (tpl) {
+      uidCounter++;
+      state.inventory.push({
+        uid: uidCounter, wheel: tpl.wheel || 1,
+        name: tpl.name, rarity: tpl.rarity, label: tpl.label,
+        value: tpl.value, emoji: tpl.emoji, img: tpl.img || null
+      });
+    }
+  }
+  save(); updateHUD(); updateSpinButtons(); updatePinataButton();
   $("promoInput").value = "";
   showToast(`🎟 Промокод ${code}: ${promo.msg}`);
   confettiBurst(25);
@@ -842,8 +879,10 @@ function updateHUD() {
   $("coins").textContent = state.coins;
   $("invCount").textContent = state.inventory.length;
   $("freeSpins").textContent = state.freeSpins;
+  $("freePinatas").textContent = state.freePinatas;
   renderInventory();
   updateSpinButtons();
+  updatePinataButton();
 }
 
 let toastTimer;
@@ -862,6 +901,7 @@ renderAdvent();
 </script>
 </body>
 </html>
+
 
 
 
