@@ -3,378 +3,556 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NFT Крутилка — виртуальные призы</title>
+<title>Культурный казик №30</title>
 <style>
   :root {
-    --bg: #0f1220;
-    --panel: #1a1f35;
-    --accent: #7c5cff;
-    --gold: #ffc94d;
-    --text: #e8eaf6;
+    --bg: #10131f; --panel: #1a1f35; --accent: #7c5cff;
+    --gold: #ffc94d; --text: #e8eaf6;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: var(--bg);
-    color: var(--text);
+    background: var(--bg); color: var(--text);
     font-family: "Segoe UI", Arial, sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 24px 16px;
-    overflow-x: hidden;
+    min-height: 100vh; padding: 20px 16px 40px;
   }
-  /* --- Снег: холст на весь экран, позади всего контента --- */
-  #snow {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none; /* снег не мешает нажимать кнопки */
-    z-index: 0;
-  }
-  header, .balance-bar, main, footer, #toast {
-    position: relative;
-    z-index: 1; /* интерфейс поверх снега */
-  }
-  header { text-align: center; margin-bottom: 20px; }
+  header { text-align: center; margin-bottom: 14px; }
   h1 {
-    background: linear-gradient(90deg, #7c5cff, #ff7ce0);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    background: linear-gradient(90deg, #7c5cff, #ff7ce0, #ffc94d);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     font-size: 2rem;
   }
+  header p { color: #9aa0c3; margin-top: 4px; }
   .balance-bar {
-    background: var(--panel);
-    border: 1px solid #2c3252;
-    border-radius: 14px;
-    padding: 12px 24px;
-    margin: 10px auto 24px;
-    display: inline-flex;
-    gap: 24px;
-    font-size: 1.1rem;
+    background: var(--panel); border: 1px solid #2c3252; border-radius: 14px;
+    padding: 12px 24px; margin: 10px auto 18px; width: fit-content;
+    display: flex; gap: 24px; font-size: 1.05rem; flex-wrap: wrap; justify-content: center;
   }
   .balance-bar b { color: var(--gold); }
-  main { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; max-width: 1100px; width: 100%; }
-  section {
-    background: var(--panel);
-    border: 1px solid #2c3252;
-    border-radius: 16px;
-    padding: 20px;
-    flex: 1 1 320px;
-    max-width: 480px;
-  }
-  h2 { font-size: 1.2rem; margin-bottom: 14px; color: #b9bdf1; }
 
-  /* --- Колесо --- */
-  .wheel-wrap {
-    position: relative;
-    width: 300px; height: 300px;
-    margin: 0 auto 16px;
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+  .tab-btn {
+    padding: 10px 18px; border-radius: 12px; border: 1px solid #2c3252;
+    background: var(--panel); color: #b9bdf1; cursor: pointer; font-size: .95rem;
+    font-family: inherit; transition: background .2s;
   }
-  #wheel {
-    width: 100%; height: 100%;
-    border-radius: 50%;
-    border: 6px solid #343b66;
+  .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  main { max-width: 1150px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
+  section {
+    background: var(--panel); border: 1px solid #2c3252; border-radius: 16px;
+    padding: 20px; flex: 1 1 340px; max-width: 520px;
+  }
+  .tab-page { display: none; width: 100%; }
+  .tab-page.active { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
+  h2 { font-size: 1.15rem; margin-bottom: 12px; color: #b9bdf1; }
+
+  .wheel-wrap { position: relative; width: 290px; height: 290px; margin: 0 auto 14px; }
+  .wheel-canvas {
+    width: 100%; height: 100%; border-radius: 50%; border: 6px solid #343b66;
     transition: transform 4.2s cubic-bezier(0.15, 0.9, 0.25, 1);
     box-shadow: 0 0 30px rgba(124, 92, 255, .35);
   }
   .pointer {
-    position: absolute;
-    top: -14px; left: 50%;
-    transform: translateX(-50%);
-    font-size: 2rem;
-    color: var(--gold);
-    z-index: 2;
-    text-shadow: 0 2px 6px #000;
+    position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+    font-size: 2rem; color: var(--gold); z-index: 2; text-shadow: 0 2px 6px #000;
   }
   .btn {
-    display: block;
-    width: 100%;
-    padding: 14px;
-    border: none;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #7c5cff, #9d5cff);
-    color: #fff;
-    font-size: 1.1rem;
-    font-weight: 700;
-    cursor: pointer;
+    display: block; width: 100%; padding: 13px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #7c5cff, #9d5cff); color: #fff;
+    font-size: 1.05rem; font-weight: 700; cursor: pointer; font-family: inherit;
     transition: transform .1s, opacity .2s;
   }
   .btn:hover:not(:disabled) { transform: translateY(-2px); }
   .btn:disabled { opacity: .5; cursor: not-allowed; }
-  .btn.sell {
-    background: linear-gradient(135deg, #2fbf71, #26a05e);
-    padding: 8px;
-    font-size: .9rem;
-    width: auto;
-  }
-  .spin-info { text-align: center; margin-top: 10px; color: #9aa0c3; min-height: 1.4em; }
+  .btn.sell { background: linear-gradient(135deg, #2fbf71, #26a05e); padding: 7px 10px; font-size: .82rem; width: auto; }
+  .btn.up { background: linear-gradient(135deg, #e08c2f, #c2622f); }
+  .btn.free::after { content: " 🎁"; }
+  .spin-info { text-align: center; margin-top: 9px; color: #9aa0c3; min-height: 1.3em; font-size: .9rem; }
 
-  /* --- Инвентарь --- */
-  .inv-list { display: flex; flex-direction: column; gap: 10px; max-height: 340px; overflow-y: auto; }
-  .item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: #22284a;
-    border-radius: 10px;
-    padding: 10px;
-  }
-  .item .emoji { font-size: 1.8rem; }
-  .item .info { flex: 1; }
-  .item .name { font-weight: 600; }
-  .item .price { font-size: .85rem; color: #9aa0c3; }
-  .rarity { font-size: .72rem; padding: 2px 8px; border-radius: 8px; }
-  .r-обычный  { background: #3a4166; }
-  .r-редкий   { background: #2d6a9e; }
-  .r-эпический{ background: #7a3fb0; }
-  .r-легендарный { background: #a8842c; }
-  .empty { color: #6a7096; text-align: center; padding: 20px 0; }
+  /* Инвентарь */
+  .inv-list { display: flex; flex-direction: column; gap: 9px; max-height: 360px; overflow-y: auto; }
+  .item { display: flex; align-items: center; gap: 10px; background: #22284a; border-radius: 10px; padding: 9px 10px; flex-wrap: wrap; }
+  .item .emoji { font-size: 1.7rem; }
+  .item .info { flex: 1; min-width: 120px; }
+  .item .name { font-weight: 600; font-size: .95rem; }
+  .item .price { font-size: .8rem; color: #9aa0c3; }
+  .rarity { font-size: .7rem; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
+  .r-б { background: #4a4a4a; }
+  .r-о { background: #3a4166; }
+  .r-н { background: #2d7a4f; }
+  .r-р { background: #2d6a9e; }
+  .r-э { background: #7a3fb0; }
+  .r-л { background: #a8842c; }
+  .r-с { background: linear-gradient(90deg, #a8842c, #c2185b); }
+  .empty { color: #6a7096; text-align: center; padding: 18px 0; }
 
-  /* --- Уведомление о выигрыше --- */
+  /* Улучшение */
+  .up-form { display: flex; flex-direction: column; gap: 12px; }
+  select {
+    background: #22284a; color: var(--text); border: 1px solid #2c3252;
+    border-radius: 10px; padding: 10px; font-size: .95rem; font-family: inherit; width: 100%;
+  }
+  .up-chance { text-align: center; font-size: 1.1rem; color: var(--gold); min-height: 1.4em; }
+  .up-warn { font-size: .8rem; color: #e05555; text-align: center; min-height: 1.2em; }
+
+  /* Промокоды */
+  .promo-row { display: flex; gap: 10px; }
+  .promo-row input {
+    flex: 1; background: #22284a; color: var(--text); border: 1px solid #2c3252;
+    border-radius: 10px; padding: 11px; font-size: 1rem; font-family: inherit;
+  }
+  .promo-note { margin-top: 10px; font-size: .8rem; color: #6a7096; line-height: 1.5; }
+
+  /* Адвент-календарь */
+  .advent-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .advent-day {
+    background: #22284a; border: 1px solid #2c3252; border-radius: 12px;
+    padding: 12px 6px; text-align: center; font-size: .8rem; min-height: 86px;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  }
+  .advent-day .num { font-size: 1.2rem; font-weight: 700; color: #b9bdf1; }
+  .advent-day.done { opacity: .45; }
+  .advent-day.today { border-color: var(--gold); box-shadow: 0 0 12px rgba(255, 201, 77, .4); }
+  .advent-day.today .btn { width: auto; margin: 0 auto; padding: 6px 10px; font-size: .75rem; }
+  .advent-day.locked { opacity: .55; }
+
   #toast {
-    position: fixed;
-    bottom: 28px; left: 50%;
+    position: fixed; bottom: 28px; left: 50%;
     transform: translateX(-50%) translateY(150%);
-    background: #2b1a5e;
-    border: 1px solid var(--accent);
-    border-radius: 14px;
-    padding: 16px 28px;
-    font-size: 1.05rem;
-    transition: transform .4s;
-    z-index: 10;
+    background: #2b1a5e; border: 1px solid var(--accent); border-radius: 14px;
+    padding: 15px 26px; font-size: 1rem; transition: transform .4s; z-index: 10;
+    max-width: 90vw; text-align: center;
   }
   #toast.show { transform: translateX(-50%) translateY(0); }
-  footer { margin-top: 30px; color: #5d6288; font-size: .85rem; text-align: center; }
+  footer { margin-top: 30px; color: #5d6288; font-size: .82rem; text-align: center; }
 </style>
 </head>
 <body>
 
-<canvas id="snow"></canvas>
-
 <header>
-  <h1>🎡 NFT Крутилка</h1>
-  <p>Игровая площадка: все монеты и предметы — виртуальные</p>
+  <h1>🏛 Культурный казик №30</h1>
+  <p>Все рубли и предметы — виртуальные, играем на фантики</p>
 </header>
 
 <div class="balance-bar">
-  <span>💰 Баланс: <b id="coins">0</b> монет</span>
-  <span>🎁 Предметов: <b id="invCount">0</b></span>
+  <span>💰 Баланс: <b id="coins">0</b> ₽</span>
+  <span>🎒 Предметов: <b id="invCount">0</b></span>
+  <span>🎁 Бесплатных прокрутов: <b id="freeSpins">0</b></span>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="pgWheels">🎡 Колёса</button>
+  <button class="tab-btn" data-tab="pgUpgrade">⚒️ Улучшение</button>
+  <button class="tab-btn" data-tab="pgInventory">🎒 Инвентарь и биржа</button>
+  <button class="tab-btn" data-tab="pgPromo">🎟 Промокоды</button>
+  <button class="tab-btn" data-tab="pgAdvent">📅 Адвент-календарь</button>
 </div>
 
 <main>
-  <section>
-    <h2>Барабанное колесо — 1 спин = 100 монет</h2>
-    <div class="wheel-wrap">
-      <div class="pointer">▼</div>
-      <canvas id="wheel" width="600" height="600"></canvas>
-    </div>
-    <button class="btn" id="spinBtn">Крутить! (100 монет)</button>
-    <p class="spin-info" id="spinInfo">Нажмите «Крутить», чтобы испытать удачу</p>
-  </section>
+  <!-- КОЛЁСА -->
+  <div class="tab-page active" id="pgWheels">
+    <section>
+      <h2>Колесо школьных предметов — 50 ₽</h2>
+      <div class="wheel-wrap">
+        <div class="pointer">▼</div>
+        <canvas class="wheel-canvas" id="wheel1" width="600" height="600"></canvas>
+      </div>
+      <button class="btn" id="spin1Btn">Крутить! (50 ₽)</button>
+      <p class="spin-info" id="info1">Нажмите «Крутить»</p>
+      <p class="spin-info" style="opacity:.6">Бомж 40% · Обычное 27% · Необычно 17% · Редко 9% · Эпик 5% · Легендарно 1,5% · Секрет 0,5%</p>
+    </section>
+    <section>
+      <h2>Колесо НИШТЯКОВ — 67 ₽</h2>
+      <div class="wheel-wrap">
+        <div class="pointer">▼</div>
+        <canvas class="wheel-canvas" id="wheel2" width="600" height="600"></canvas>
+      </div>
+      <button class="btn" id="spin2Btn">Крутить! (67 ₽)</button>
+      <p class="spin-info" id="info2">Нажмите «Крутить»</p>
+      <p class="spin-info" style="opacity:.6">Обычно 45% · Необычно 27% · Редко 16% · Эпик 8% · Легендарно 3% · Секрет 1%</p>
+    </section>
+  </div>
 
-  <section>
-    <h2>🎒 Инвентарь</h2>
-    <div class="inv-list" id="invList"></div>
-    <p class="empty" id="invEmpty" style="display:none">Пока пусто — крутите колесо!</p>
-  </section>
+  <!-- УЛУЧШЕНИЕ -->
+  <div class="tab-page" id="pgUpgrade">
+    <section>
+      <h2>⚒️ Улучшение предмета</h2>
+      <div class="up-form">
+        <div>
+          <p style="margin-bottom:6px">Предмет, который ставите:</p>
+          <select id="upFrom"><option value="">— выберите предмет из инвентаря —</option></select>
+        </div>
+        <div>
+          <p style="margin-bottom:6px">Предмет, на который улучшаете:</p>
+          <select id="upTo"><option value="">— сначала выберите предмет —</option></select>
+        </div>
+        <p class="up-chance" id="upChance"></p>
+        <p class="up-warn" id="upWarn"></p>
+        <button class="btn up" id="upBtn" disabled>Улучшить!</button>
+        <p class="spin-info">Если стрелка не попадёт на нужный процент — предмет пропадёт из инвентаря. Улучшать можно только на предметы из колеса, откуда выпал ваш предмет.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ИНВЕНТАРЬ / БИРЖА -->
+  <div class="tab-page" id="pgInventory">
+    <section style="max-width:640px">
+      <h2>🎒 Инвентарь · 📈 Биржа</h2>
+      <div class="inv-list" id="invList"></div>
+      <p class="empty" id="invEmpty" style="display:none">Пока пусто — крутите колёса!</p>
+      <p class="spin-info" style="margin-top:10px">На бирже предмет продаётся за полную цену (на бирже, а не «в рассрочку» 🙂)</p>
+    </section>
+  </div>
+
+  <!-- ПРОМОКОДЫ -->
+  <div class="tab-page" id="pgPromo">
+    <section>
+      <h2>🎟 Промокоды</h2>
+      <div class="promo-row">
+        <input id="promoInput" placeholder="Впишите промокод" autocomplete="off">
+        <button class="btn" id="promoBtn" style="width:auto;padding:11px 20px">Активировать</button>
+      </div>
+      <p class="promo-note">Каждый промокод работает один раз.<br>Победившие коды: <b>QuickByte · ZenMode · FREENAM · Sigma · SIXSEVEN</b></p>
+    </section>
+  </div>
+
+  <!-- АДВЕНТ -->
+  <div class="tab-page" id="pgAdvent">
+    <section>
+      <h2>📅 Адвент-календарь — 7 дней</h2>
+      <p class="spin-info" style="margin-bottom:12px">Выдается при первом входе. Каждый день можно забрать один подарок.</p>
+      <div class="advent-grid" id="adventGrid"></div>
+    </section>
+  </div>
 </main>
 
 <div id="toast"></div>
 
-<footer>
-  Все «NFT», монеты и предметы — игровые. Прогресс хранится только в вашем браузере.
-</footer>
+<footer>Культурный казик №30 · Игровая площадка. Настоящие деньги не используются.</footer>
 
 <script>
-/* ---------- Призы: название, редкость, ценность, шанс (вес), иконка ---------- */
-const PRIZES = [
-  { name: "Котик-пиксель",   rarity: "обычный",    value: 50,    weight: 40, emoji: "🐱" },
-  { name: "Каменный жетон",  rarity: "обычный",    value: 80,    weight: 30, emoji: "🪨" },
-  { name: "Кибер-меч",       rarity: "редкий",     value: 200,   weight: 18, emoji: "🗡️" },
-  { name: "Золотая маска",   rarity: "редкий",     value: 300,   weight: 7,  emoji: "🎭" },
-  { name: "Астральный дракон", rarity: "эпический", value: 800,  weight: 4,  emoji: "🐉" },
-  { name: "Корона легенды",  rarity: "легендарный", value: 2500, weight: 1,  emoji: "👑" },
+/* ============================================================
+   ПРЕДМЕТЫ И КОЛЁСА
+   Стикеры «МОЕ ФОТО» пока эмодзи. Чтобы поставить свои картинки:
+   1) положите файлы рядом с index.html (например, chocopai.jpg)
+   2) замените emoji: "🍫" на img: "chocopai.jpg" — колесо и
+      инвентарь сами подхватят картинку вместо эмодзи.
+   ============================================================ */
+const WHEEL1 = [
+  { name: "Карандаш",   rarity: "б", label: "Бомж",        value: 5,   emoji: "✏️", weight: 40   },
+  { name: "Ластик",     rarity: "о", label: "Обычное",     value: 10,  emoji: "🔳", weight: 27   },
+  { name: "Ручка",      rarity: "н", label: "Необычно",    value: 20,  emoji: "🖊️", weight: 17   },
+  { name: "Листок",     rarity: "р", label: "Редко",       value: 35,  emoji: "📃", weight: 9    },
+  { name: "Тетрадь",    rarity: "э", label: "Эпик",        value: 52,  emoji: "📒", weight: 5    },
+  { name: "Учебник",    rarity: "л", label: "Легендарно",  value: 67,  emoji: "📓", weight: 1.5  },
+  { name: "Наушки ИПХОН", rarity: "с", label: "Секрет",    value: 999, emoji: "🎧", weight: 0.5  },
 ];
-const SPIN_COST = 100;
-const SELL_RATE = 0.7; // продажа возвращает 70% ценности
+const WHEEL2 = [
+  { name: "ЧОКОПАЙ",        rarity: "о", label: "Обычно",       value: 25,  emoji: "🍫", weight: 45 },
+  { name: "СОЛЁНЫЕ ПАЛОЧКИ", rarity: "н", label: "Необычно",    value: 35,  emoji: "🥨", weight: 27 },
+  { name: "ЙОТА",           rarity: "р", label: "Редко",        value: 50,  emoji: "🧃", weight: 16 },
+  { name: "ДЖАМПЕР",        rarity: "э", label: "Эпик",         value: 75,  emoji: "🧥", weight: 8  },
+  { name: "ЧОКОБОЙ",        rarity: "л", label: "Легендарно",   value: 100, emoji: "🍪", weight: 3  },
+  { name: "Немцы",          rarity: "с", label: "Секрет",       value: 440, emoji: "🇩🇪", weight: 1 },
+];
 
-/* ---------- Состояние с сохранением в localStorage ---------- */
-let state = JSON.parse(localStorage.getItem("nft_game") || "null") || { coins: 500, inventory: [] };
-function save() { localStorage.setItem("nft_game", JSON.stringify(state)); }
+const COST1 = 50, COST2 = 67;
+/* Шансы улучшения по редкости ЦЕЛИ; Бомж-цель — 95% (в списке его не было) */
+const UPGRADE_CHANCE = { "б": 95.0, "о": 88.0, "н": 75.5, "р": 50.0, "э": 37.6, "л": 16.2, "с": 3.6 };
+const RANK = { "б": 0, "о": 1, "н": 2, "р": 3, "э": 4, "л": 5, "с": 6 };
+
+const PROMOS = {
+  "QUICKBYTE": { type: "coins", amount: 100, msg: "+100 ₽ на баланс!" },
+  "ZENMODE":   { type: "coins", amount: 500, msg: "+500 ₽ на баланс!" },
+  "FREENAM":   { type: "spin1",              msg: "1 бесплатный прокрут колеса предметов!" },
+  "SIGMA":     { type: "coins", amount: 999, msg: "+999 ₽ на баланс!" },
+  "SIXSEVEN":  { type: "coins", amount: 670, msg: "+670 ₽ на баланс!" },
+};
+
+const ADVENT_REWARDS = [
+  { type: "coins", amount: 100, text: "100 ₽" },
+  { type: "coins", amount: 150, text: "150 ₽" },
+  { type: "spin1",               text: "Прокрут колеса предметов" },
+  { type: "coins", amount: 200, text: "200 ₽" },
+  { type: "coins", amount: 250, text: "250 ₽" },
+  { type: "spin1",               text: "Прокрут колеса предметов" },
+  { type: "coins", amount: 999, text: "999 ₽ 🎉" },
+];
+
+/* ================= СОСТОЯНИЕ ================= */
+let state = JSON.parse(localStorage.getItem("kazik30") || "null") || {
+  coins: 500, inventory: [], promoUsed: [], freeSpins: 0,
+  advent: null, // { start: "2026-12-10", claimed: 0, lastDate: "" }
+};
+let uidCounter = state.inventory.reduce((m, it) => Math.max(m, it.uid || 0), 0);
+function save() { localStorage.setItem("kazik30", JSON.stringify(state)); }
 function $(id) { return document.getElementById(id); }
+const todayStr = () => new Date().toISOString().slice(0, 10);
 
-/* ====================== СНЕГ ====================== */
-const snowCanvas = $("snow"), sctx = snowCanvas.getContext("2d");
-let flakes = [];
+/* ================= ВКЛАДКИ ================= */
+document.querySelectorAll(".tab-btn").forEach(btn =>
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-page").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    $(btn.dataset.tab).classList.add("active");
+  })
+);
 
-function resizeSnow() {
-  snowCanvas.width = window.innerWidth;
-  snowCanvas.height = window.innerHeight;
-}
+/* ================= КОЛЕСО ================= */
+const COLORS = ["#4a4a5a", "#3a4166", "#2d7a4f", "#2d6a9e", "#7a3fb0", "#a8842c", "#c2185b"];
 
-function initFlakes() {
-  const count = Math.floor(window.innerWidth / 10); // плотность зависит от ширины экрана
-  flakes = Array.from({ length: count }, () => ({
-    x: Math.random() * snowCanvas.width,
-    y: Math.random() * snowCanvas.height,
-    r: Math.random() * 2.6 + 1.2,              // размер снежинки
-    speed: Math.random() * 1.1 + 0.35,         // скорость падения
-    drift: Math.random() * 0.8 - 0.4,          // лёгкий снос вбок
-    phase: Math.random() * Math.PI * 2,        // для плавного покачивания
-    opacity: Math.random() * 0.5 + 0.3
-  }));
-}
+function createWheel({ canvasId, btnId, infoId, prizes, cost, isFreeSpinEligible }) {
+  const canvas = $(canvasId), ctx = canvas.getContext("2d");
+  const R = 300, C = 300;
+  const sector = Math.PI * 2 / prizes.length;
+  let rotation = 0, spinning = false;
 
-function snowLoop() {
-  sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-  sctx.fillStyle = "#fff";
-  for (const f of flakes) {
-    f.y += f.speed;
-    f.phase += 0.012;
-    f.x += f.drift + Math.sin(f.phase) * 0.4;
-    // снежинка упала — возвращаем наверх
-    if (f.y > snowCanvas.height + 5) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
-    if (f.x > snowCanvas.width + 5) f.x = -5;
-    if (f.x < -5) f.x = snowCanvas.width + 5;
-    sctx.globalAlpha = f.opacity;
-    sctx.beginPath();
-    sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-    sctx.fill();
-  }
-  sctx.globalAlpha = 1;
-  requestAnimationFrame(snowLoop);
-}
-
-resizeSnow();
-initFlakes();
-window.addEventListener("resize", () => { resizeSnow(); initFlakes(); });
-snowLoop();
-/* ================================================== */
-
-/* ---------- Колесо (canvas) ---------- */
-const canvas = $("wheel"), ctx = canvas.getContext("2d");
-const R = 300, CX = 300, CY = 300;
-const COLORS = ["#4a3fb0", "#7c5cff", "#2fbf71", "#c98f2f", "#a34fd6", "#d9a83a"];
-const sectorAngle = (Math.PI * 2) / PRIZES.length;
-let rotation = 0, spinning = false;
-
-function drawWheel() {
-  ctx.clearRect(0, 0, 600, 600);
-  ctx.save();
-  ctx.translate(CX, CY);
-  ctx.rotate(rotation);
-  PRIZES.forEach((p, i) => {
-    const start = i * sectorAngle - Math.PI / 2 - sectorAngle / 2;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, R - 8, start, start + sectorAngle);
-    ctx.closePath();
-    ctx.fillStyle = COLORS[i % COLORS.length];
-    ctx.fill();
-    ctx.strokeStyle = "#0f1220";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    // текст сектора
-    ctx.save();
-    ctx.rotate(start + sectorAngle / 2);
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 26px Segoe UI";
-    ctx.fillText(p.emoji, R - 60, 10);
-    ctx.font = "22px Segoe UI";
-    ctx.fillText(p.name, R - 30, 38);
+  function draw() {
+    ctx.clearRect(0, 0, 600, 600);
+    ctx.save(); ctx.translate(C, C); ctx.rotate(rotation);
+    prizes.forEach((p, i) => {
+      const start = i * sector - Math.PI / 2 - sector / 2;
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.arc(0, 0, R - 8, start, start + sector); ctx.closePath();
+      ctx.fillStyle = COLORS[RANK[p.rarity]] || "#3a4166";
+      ctx.fill();
+      ctx.strokeStyle = "#10131f"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.save(); ctx.rotate(start + sector / 2);
+      ctx.textAlign = "right"; ctx.fillStyle = "#fff";
+      ctx.font = "bold 34px Segoe UI"; ctx.fillText(p.emoji, R - 55, -6);
+      ctx.font = "bold 24px Segoe UI"; ctx.fillText(p.name, R - 30, 26);
+      ctx.restore();
+    });
     ctx.restore();
-  });
-  ctx.restore();
-}
-drawWheel();
-
-/* ---------- Взвешенный выбор приза ---------- */
-function pickPrize() {
-  const total = PRIZES.reduce((s, p) => s + p.weight, 0);
-  let r = Math.random() * total;
-  for (let i = 0; i < PRIZES.length; i++) {
-    r -= PRIZES[i].weight;
-    if (r <= 0) return i;
   }
-  return PRIZES.length - 1;
+  draw();
+
+  function pickIdx() {
+    const total = prizes.reduce((s, p) => s + p.weight, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < prizes.length; i++) {
+      r -= prizes[i].weight;
+      if (r <= 0) return i;
+    }
+    return prizes.length - 1;
+  }
+
+  $(btnId).addEventListener("click", () => {
+    if (spinning) return;
+    let usedFree = false;
+    if (isFreeSpinEligible && state.freeSpins > 0) {
+      state.freeSpins--; usedFree = true;
+    } else if (state.coins < cost) {
+      $(infoId).textContent = "Не хватает рублей! Продайте предмет на бирже 💸";
+      return;
+    } else {
+      state.coins -= cost;
+    }
+    spinning = true;
+    $(btnId).disabled = true;
+    updateHUD();
+
+    const idx = pickIdx();
+    const target = Math.PI * 2 * 6 + (-idx * sector - (rotation % (Math.PI * 2)));
+    rotation = target;
+    draw();
+    canvas.style.transform = `rotate(${rotation}rad)`;
+
+    setTimeout(() => {
+      const p = prizes[idx];
+      uidCounter++;
+      state.inventory.push({ uid: uidCounter, wheel: prizes === WHEEL1 ? 1 : 2, name: p.name, rarity: p.rarity, label: p.label, value: p.value, emoji: p.emoji });
+      save(); updateHUD(); renderUpgradeForm();
+      showToast(`${usedFree ? "🎁 Бесплатный прокрут: " : "🎉 "}«${p.name}» (${p.label})!`);
+      $(infoId).textContent = `${p.emoji} ${p.name} — уже в инвентаре`;
+      spinning = false;
+      updateHUD();
+      $(btnId).disabled = false;
+    }, 4300);
+  });
 }
 
-/* ---------- Спин ---------- */
-$("spinBtn").addEventListener("click", () => {
-  if (spinning) return;
-  if (state.coins < SPIN_COST) {
-    showInfo("Недостаточно монет! Продайте что-нибудь из инвентаря 💸");
+createWheel({ canvasId: "wheel1", btnId: "spin1Btn", infoId: "info1", prizes: WHEEL1, cost: COST1, isFreeSpinEligible: true });
+createWheel({ canvasId: "wheel2", btnId: "spin2Btn", infoId: "info2", prizes: WHEEL2, cost: COST2, isFreeSpinEligible: false });
+
+/* Кнопка колеса 1 показывает «Бесплатно», если есть подарочные прокруты */
+setInterval(() => {
+  const b = $("spin1Btn");
+  if (state.freeSpins > 0 && !b.classList.contains("free")) {
+    b.classList.add("free"); b.textContent = "Крутить бесплатно!";
+  } else if (state.freeSpins === 0 && b.classList.contains("free")) {
+    b.classList.remove("free"); b.textContent = "Крутить! (50 ₽)";
+  }
+}, 300);
+
+/* ================= УЛУЧШЕНИЕ ================= */
+function renderUpgradeForm() {
+  const from = $("upFrom"), to = $("upTo");
+  const savedFrom = from.value;
+  from.innerHTML = '<option value="">— выберите предмет из инвентаря —</option>';
+  state.inventory.forEach(it => {
+    const o = document.createElement("option");
+    o.value = it.uid;
+    o.textContent = `${it.emoji} ${it.name} (${it.label}, колесо ${it.wheel})`;
+    from.appendChild(o);
+  });
+  from.value = savedFrom;
+  fillTargetSelect();
+}
+
+function fillTargetSelect() {
+  const from = $("upFrom"), to = $("upTo");
+  to.innerHTML = '<option value="">— сначала выберите предмет —</option>';
+  $("upChance").textContent = "";
+  $("upWarn").textContent = "";
+  $("upBtn").disabled = true;
+  if (!from.value) return;
+  const src = state.inventory.find(i => i.uid === +from.value);
+  if (!src) return;
+  const pool = (src.wheel === 1 ? WHEEL1 : WHEEL2).filter(p => RANK[p.rarity] > RANK[src.rarity]);
+  if (!pool.length) {
+    $("upWarn").textContent = "Уже максимум — секретные предметы дальше не улучшаются!";
     return;
   }
-  spinning = true;
-  $("spinBtn").disabled = true;
-  state.coins -= SPIN_COST;
-  updateHUD();
+  pool.forEach(p => {
+    const o = document.createElement("option");
+    o.value = p.name;
+    o.textContent = `${p.emoji} ${p.name} (${p.label}, ${p.value} ₽) — шанс ${UPGRADE_CHANCE[p.rarity]}%`;
+    to.appendChild(o);
+  });
+}
 
-  const idx = pickPrize();
-  // Угол, при котором центр сектора idx встаёт точно под указатель (вверху)
-  const base = -idx * sectorAngle;
-  rotation = Math.PI * 2 * 6 + (base - (rotation % (Math.PI * 2)));
-  drawWheel();
-  canvas.style.transform = `rotate(${rotation}rad)`;
-
-  setTimeout(() => {
-    const prize = PRIZES[idx];
-    state.inventory.push(prize);
-    save();
-    updateHUD();
-    showToast(`🎉 Вы выбили «${prize.name}» (${prize.rarity})!`);
-    showInfo(`Поздравляем: ${prize.emoji} ${prize.name} уже в инвентаре`);
-    spinning = false;
-    $("spinBtn").disabled = false;
-  }, 4300);
+$("upFrom").addEventListener("change", fillTargetSelect);
+$("upTo").addEventListener("change", () => {
+  if (!$("upTo").value) { $("upChance").textContent = ""; $("upBtn").disabled = true; return; }
+  const src = state.inventory.find(i => i.uid === +$("upFrom").value);
+  const tgt = ($srcWheel => $srcWheel)(src.wheel === 1 ? WHEEL1 : WHEEL2).find(p => p.name === $("upTo").value);
+  $("upChance").textContent = `Шанс успеха: ${UPGRADE_CHANCE[tgt.rarity]}%`;
+  $("upBtn").disabled = false;
 });
 
-/* ---------- Инвентарь и продажа ---------- */
+$("upBtn").addEventListener("click", () => {
+  const src = state.inventory.find(i => i.uid === +$("upFrom").value);
+  const pool = src.wheel === 1 ? WHEEL1 : WHEEL2;
+  const tgt = pool.find(p => p.name === $("upTo").value);
+  if (!src || !tgt) return;
+  const chance = UPGRADE_CHANCE[tgt.rarity];
+  const success = Math.random() * 100 < chance;
+  // убираем исходный предмет в любом случае
+  state.inventory = state.inventory.filter(i => i.uid !== src.uid);
+  if (success) {
+    uidCounter++;
+    state.inventory.push({ uid: uidCounter, wheel: src.wheel, name: tgt.name, rarity: tgt.rarity, label: tgt.label, value: tgt.value, emoji: tgt.emoji });
+    showToast(`✨ Удача! «${src.name}» стал «${tgt.name}»!`);
+  } else {
+    showToast(`💥 Провал! «${src.name}» рассыпался и пропал...`);
+  }
+  save();
+  $("upFrom").value = "";
+  fillTargetSelect();
+  updateHUD(); renderUpgradeForm();
+});
+
+/* ================= ИНВЕНТАРЬ / БИРЖА ================= */
 function renderInventory() {
   const list = $("invList");
   list.innerHTML = "";
-  if (!state.inventory.length) {
-    $("invEmpty").style.display = "block";
-    return;
-  }
+  if (!state.inventory.length) { $("invEmpty").style.display = "block"; return; }
   $("invEmpty").style.display = "none";
-  state.inventory.forEach((item, i) => {
+  state.inventory.forEach(it => {
     const row = document.createElement("div");
     row.className = "item";
+    const sticker = it.img ? `<img src="${it.img}" style="width:40px;height:40px;object-fit:cover;border-radius:8px">` : `<span class="emoji">${it.emoji}</span>`;
     row.innerHTML = `
-      <span class="emoji">${item.emoji}</span>
+      ${sticker}
       <span class="info">
-        <div class="name">${item.name}</div>
-        <div class="price">Продажа: ${Math.floor(item.value * SELL_RATE)} монет</div>
+        <div class="name">${it.name}</div>
+        <div class="price">Цена на бирже: ${it.value} ₽</div>
       </span>
-      <span class="rarity r-${item.rarity}">${item.rarity}</span>
-      <button class="btn sell" data-i="${i}">Продать</button>`;
+      <span class="rarity r-${it.rarity}">${it.label}</span>
+      <button class="btn sell" data-uid="${it.uid}">Продать</button>`;
     list.appendChild(row);
   });
   list.querySelectorAll(".sell").forEach(btn =>
     btn.addEventListener("click", e => {
-      const i = +e.target.dataset.i;
-      const item = state.inventory[i];
-      state.coins += Math.floor(item.value * SELL_RATE);
-      state.inventory.splice(i, 1);
-      save();
-      updateHUD();
-      showToast(`Продано «${item.name}» за ${Math.floor(item.value * SELL_RATE)} монет`);
+      const uid = +e.target.dataset.uid;
+      const item = state.inventory.find(i => i.uid === uid);
+      state.coins += item.value;
+      state.inventory = state.inventory.filter(i => i.uid !== uid);
+      save(); updateHUD(); renderUpgradeForm();
+      showToast(`📈 Продано «${item.name}» за ${item.value} ₽`);
     })
   );
 }
 
+/* ================= ПРОМОКОДЫ ================= */
+$("promoBtn").addEventListener("click", () => {
+  const code = $("promoInput").value.trim().toUpperCase();
+  if (!code) return;
+  if (state.promoUsed.includes(code)) { showToast("Этот промокод уже использован 🙂"); return; }
+  const promo = PROMOS[code];
+  if (!promo) { showToast("Такого промокода нет 🤔"); return; }
+  state.promoUsed.push(code);
+  if (promo.type === "coins") state.coins += promo.amount;
+  if (promo.type === "spin1") state.freeSpins += 1;
+  save(); updateHUD();
+  $("promoInput").value = "";
+  showToast(`🎟 Промокод ${code}: ${promo.msg}`);
+});
+$("promoInput").addEventListener("keydown", e => { if (e.key === "Enter") $("promoBtn").click(); });
+
+/* ================= АДВЕНТ-КАЛЕНДАРЬ ================= */
+function initAdvent() {
+  if (!state.advent) {
+    state.advent = { start: todayStr(), claimed: 0, lastDate: "" };
+    save();
+    showToast("📅 Вам выдан адвент-календарь на 7 дней! Забирайте подарок каждый день.");
+  }
+}
+
+function renderAdvent() {
+  const grid = $("adventGrid");
+  grid.innerHTML = "";
+  const start = new Date(state.advent.start + "T00:00:00");
+  const today = new Date(todayStr() + "T00:00:00");
+  const daysPassed = Math.floor((today - start) / 86400000);
+  for (let d = 0; d < 7; d++) {
+    const cell = document.createElement("div");
+    const reward = ADVENT_REWARDS[d];
+    const canClaim = d === state.advent.claimed && daysPassed >= d;
+    const done = d < state.advent.claimed;
+    cell.className = "advent-day" + (done ? " done" : canClaim ? " today" : " locked");
+    cell.innerHTML = `<span class="num">День ${d + 1}</span><span>${reward.text}</span>`;
+    if (canClaim) {
+      const btn = document.createElement("button");
+      btn.className = "btn"; btn.textContent = "Забрать";
+      btn.addEventListener("click", () => {
+        if (reward.type === "coins") state.coins += reward.amount;
+        if (reward.type === "spin1") state.freeSpins += 1;
+        state.advent.claimed = d + 1;
+        state.advent.lastDate = todayStr();
+        save(); updateHUD(); renderAdvent();
+        showToast(`📅 День ${d + 1}: получено — ${reward.text}!`);
+      });
+      cell.appendChild(btn);
+    } else if (done) {
+      cell.innerHTML += "<span>✅ Забрано</span>";
+    } else {
+      cell.innerHTML += "<span>🔒</span>";
+    }
+    grid.appendChild(cell);
+  }
+}
+
+/* ================= HUD И УВЕДОМЛЕНИЯ ================= */
 function updateHUD() {
   $("coins").textContent = state.coins;
   $("invCount").textContent = state.inventory.length;
+  $("freeSpins").textContent = state.freeSpins;
   renderInventory();
 }
 
-/* ---------- Уведомления ---------- */
 let toastTimer;
 function showToast(text) {
   const t = $("toast");
@@ -383,79 +561,11 @@ function showToast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
 }
-function showInfo(text) { $("spinInfo").textContent = text; }
 
+initAdvent();
 updateHUD();
+renderUpgradeForm();
+renderAdvent();
 </script>
 </body>
 </html>
-
-<!-- ===== Снег на заднем фоне ===== -->
-<canvas id="snow-bg"></canvas>
-<style>
-  #snow-bg {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;  /* снег не блокирует кнопки и ссылки */
-    z-index: 0;            /* позади контента */
-  }
-  /* если у вашего сайта другой фон-слой с z-index, поднимите цифру:
-     например, z-index: 1, а контенту main/header/body поставьте z-index: 2 */
-</style>
-<script>
-(function () {
-  const canvas = document.getElementById("snow-bg");
-  const ctx = canvas.getContext("2d");
-  let flakes = [];
-
-  const SNOW_DENSITY = 10;   // чем меньше число — тем больше снежинок (10 = умеренно)
-  const MAX_SIZE = 3.8;      // максимальный радиус снежинки, px
-  const MAX_SPEED = 1.5;     // максимальная скорость падения
-  const WIND = 0.3;          // снос вбок: положительное — вправо, отрицательное — влево
-
-  function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }
-
-  function initFlakes() {
-    const count = Math.floor(window.innerWidth / SNOW_DENSITY);
-    flakes = Array.from({ length: count }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      r: Math.random() * MAX_SIZE + 1,
-      speed: Math.random() * MAX_SPEED + 0.4,
-      drift: Math.random() * WIND * 2 - WIND,
-      phase: Math.random() * Math.PI * 2,
-      opacity: Math.random() * 0.55 + 0.3
-    }));
-  }
-
-  function loop() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#ffffff";
-    for (const f of flakes) {
-      f.y += f.speed;
-      f.phase += 0.012;
-      f.x += f.drift + Math.sin(f.phase) * 0.4;
-      if (f.y > canvas.height + 5) { f.y = -5; f.x = Math.random() * canvas.width; }
-      if (f.x > canvas.width + 5) f.x = -5;
-      if (f.x < -5) f.x = canvas.width + 5;
-      ctx.globalAlpha = f.opacity;
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    requestAnimationFrame(loop);
-  }
-
-  resize();
-  initFlakes();
-  window.addEventListener("resize", () => { resize(); initFlakes(); });
-  loop();
-})();
-</script>
-<!-- ===== конец снега ===== -->
