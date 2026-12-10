@@ -254,7 +254,7 @@
         <input id="promoInput" placeholder="Впишите промокод" autocomplete="off">
         <button class="btn" id="promoBtn" style="width:auto;padding:11px 20px">Активировать</button>
       </div>
-      <p class="promo-note">Каждый промокод работает один раз.<br>Победившие коды: <b>QuickByte · ZenMode · FREENAM · Sigma · SIXSEVEN</b></p>
+      <p class="promo-note">Каждый промокод работает один раз.<br>Коды можно найти... а, нет. Секрет 🤫</p>
     </section>
   </div>
 
@@ -305,12 +305,15 @@ const UPGRADE_CHANCE = { "б": 95.0, "о": 88.0, "н": 75.5, "р": 50.0, "э": 3
 const RANK = { "б": 0, "о": 1, "н": 2, "р": 3, "э": 4, "л": 5, "с": 6 };
 const RARE_LABEL = { "б": "Бомж", "о": "Обычное", "н": "Необычно", "р": "Редко", "э": "Эпик", "л": "Легендарно", "с": "Секрет" };
 
+/* Секретные промокоды — на странице нигде не светятся */
 const PROMOS = {
-  "QUICKBYTE": { type: "coins", amount: 100, msg: "+100 ₽ на баланс!" },
-  "ZENMODE":   { type: "coins", amount: 500, msg: "+500 ₽ на баланс!" },
-  "FREENAM":   { type: "spin1",              msg: "1 бесплатный прокрут колеса предметов!" },
-  "SIGMA":     { type: "coins", amount: 999, msg: "+999 ₽ на баланс!" },
-  "SIXSEVEN":  { type: "coins", amount: 670, msg: "+670 ₽ на баланс!" },
+  "QUICKBYTE":   { type: "coins", amount: 100, msg: "+100 ₽ на баланс!" },
+  "ZENMODE":     { type: "coins", amount: 500, msg: "+500 ₽ на баланс!" },
+  "FREENAM":     { type: "spin1",              msg: "1 бесплатный прокрут колеса предметов!" },
+  "SIGMA":       { type: "coins", amount: 999, msg: "+999 ₽ на баланс!" },
+  "SIXSEVEN":    { type: "coins", amount: 670, msg: "+670 ₽ на баланс!" },
+  "FIZIKASTREM": { type: "coins", amount: 420, msg: "+420 ₽ на баланс!" },
+  "BUSBUSER1":   { type: "spin1",              msg: "1 бесплатный прокрут колеса предметов!" },
 };
 
 const ADVENT_REWARDS = [
@@ -662,7 +665,7 @@ $("promoBtn").addEventListener("click", () => {
   if (promo.type === "spin1") state.freeSpins += 1;
   save(); updateHUD(); updateSpinButtons();
   $("promoInput").value = "";
-  showToast(`🎟 Промокод ${code}: ${promo.msg}`);
+  showToast(`🎟 Промокод активирован: ${promo.msg}`);
   confettiBurst(25);
 });
 $("promoInput").addEventListener("keydown", e => { if (e.key === "Enter") $("promoBtn").click(); });
