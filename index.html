@@ -906,7 +906,8 @@ $("promoBtn").addEventListener("click", () => {
 $("promoInput").addEventListener("keydown", e => { if (e.key === "Enter") $("promoBtn").click(); });
 
 /* ================= АДМИН-КОМАНДЫ ================= */
-function adminLog(msg, cls) {
+<button class="tab-btn admin-btn" data-tab="pgAdmin" id="adminTabBtn">🛠 Админ</button>
+<button class="tab-btn" data-tab="pgAdvent">📅 Адвент-календарь</button>function adminLog(msg, cls) {
   const box = $("adminLog");
   const line = document.createElement("div");
   line.className = cls || "info";
