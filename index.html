@@ -14,7 +14,15 @@
     background: var(--bg); color: var(--text);
     font-family: "Segoe UI", Arial, sans-serif;
     min-height: 100vh; padding: 20px 16px 40px;
+    overflow-x: hidden;
   }
+  /* --- Снег позади всего --- */
+  #snow-bg {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+  header, .balance-bar, .tabs, main, footer { position: relative; z-index: 1; }
+
   header { text-align: center; margin-bottom: 14px; }
   h1 {
     background: linear-gradient(90deg, #7c5cff, #ff7ce0, #ffc94d);
@@ -66,7 +74,7 @@
   .btn:disabled { opacity: .5; cursor: not-allowed; }
   .btn.sell { background: linear-gradient(135deg, #2fbf71, #26a05e); padding: 7px 10px; font-size: .82rem; width: auto; }
   .btn.up { background: linear-gradient(135deg, #e08c2f, #c2622f); }
-  .btn.free::after { content: " 🎁"; }
+  .btn.free { background: linear-gradient(135deg, #2fbf71, #26a05e); }
   .spin-info { text-align: center; margin-top: 9px; color: #9aa0c3; min-height: 1.3em; font-size: .9rem; }
 
   /* Инвентарь */
@@ -116,6 +124,12 @@
   .advent-day.today .btn { width: auto; margin: 0 auto; padding: 6px 10px; font-size: .75rem; }
   .advent-day.locked { opacity: .55; }
 
+  /* Конфетти */
+  .confetti {
+    position: fixed; top: -20px; width: 10px; height: 14px;
+    pointer-events: none; z-index: 20;
+  }
+
   #toast {
     position: fixed; bottom: 28px; left: 50%;
     transform: translateX(-50%) translateY(150%);
@@ -125,9 +139,12 @@
   }
   #toast.show { transform: translateX(-50%) translateY(0); }
   footer { margin-top: 30px; color: #5d6288; font-size: .82rem; text-align: center; }
+  .reset-link { color: #e05555; cursor: pointer; text-decoration: underline; }
 </style>
 </head>
 <body>
+
+<canvas id="snow-bg"></canvas>
 
 <header>
   <h1>🏛 Культурный казик №30</h1>
@@ -189,7 +206,7 @@
         <p class="up-chance" id="upChance"></p>
         <p class="up-warn" id="upWarn"></p>
         <button class="btn up" id="upBtn" disabled>Улучшить!</button>
-        <p class="spin-info">Если стрелка не попадёт на нужный процент — предмет пропадёт из инвентаря. Улучшать можно только на предметы из колеса, откуда выпал ваш предмет.</p>
+        <p class="spin-info">Если удача не повернётся — предмет пропадёт из инвентаря. Улучшать можно только на предметы из колеса, откуда выпал ваш предмет.</p>
       </div>
     </section>
   </div>
@@ -200,7 +217,7 @@
       <h2>🎒 Инвентарь · 📈 Биржа</h2>
       <div class="inv-list" id="invList"></div>
       <p class="empty" id="invEmpty" style="display:none">Пока пусто — крутите колёса!</p>
-      <p class="spin-info" style="margin-top:10px">На бирже предмет продаётся за полную цену (на бирже, а не «в рассрочку» 🙂)</p>
+      <p class="spin-info" style="margin-top:10px">На бирже предмет продаётся за полную цену</p>
     </section>
   </div>
 
@@ -220,7 +237,7 @@
   <div class="tab-page" id="pgAdvent">
     <section>
       <h2>📅 Адвент-календарь — 7 дней</h2>
-      <p class="spin-info" style="margin-bottom:12px">Выдается при первом входе. Каждый день можно забрать один подарок.</p>
+      <p class="spin-info" style="margin-bottom:12px">Выдаётся при первом входе. Каждый день можно забрать один подарок.</p>
       <div class="advent-grid" id="adventGrid"></div>
     </section>
   </div>
@@ -228,38 +245,40 @@
 
 <div id="toast"></div>
 
-<footer>Культурный казик №30 · Игровая площадка. Настоящие деньги не используются.</footer>
+<footer>
+  Культурный казик №30 · Игровая площадка. Настоящие деньги не используются.<br>
+  <span class="reset-link" id="resetLink">Сбросить прогресс</span>
+</footer>
 
 <script>
 /* ============================================================
    ПРЕДМЕТЫ И КОЛЁСА
-   Стикеры «МОЕ ФОТО» пока эмодзи. Чтобы поставить свои картинки:
-   1) положите файлы рядом с index.html (например, chocopai.jpg)
-   2) замените emoji: "🍫" на img: "chocopai.jpg" — колесо и
-      инвентарь сами подхватят картинку вместо эмодзи.
+   Чтобы поставить свои фото-стикеры: положите файл рядом с
+   index.html и замените emoji: "🍫" на img: "chocopai.jpg".
    ============================================================ */
 const WHEEL1 = [
-  { name: "Карандаш",   rarity: "б", label: "Бомж",        value: 5,   emoji: "✏️", weight: 40   },
-  { name: "Ластик",     rarity: "о", label: "Обычное",     value: 10,  emoji: "🔳", weight: 27   },
-  { name: "Ручка",      rarity: "н", label: "Необычно",    value: 20,  emoji: "🖊️", weight: 17   },
-  { name: "Листок",     rarity: "р", label: "Редко",       value: 35,  emoji: "📃", weight: 9    },
-  { name: "Тетрадь",    rarity: "э", label: "Эпик",        value: 52,  emoji: "📒", weight: 5    },
-  { name: "Учебник",    rarity: "л", label: "Легендарно",  value: 67,  emoji: "📓", weight: 1.5  },
-  { name: "Наушки ИПХОН", rarity: "с", label: "Секрет",    value: 999, emoji: "🎧", weight: 0.5  },
+  { name: "Карандаш",     rarity: "б", label: "Бомж",       value: 5,   emoji: "✏️", weight: 40  },
+  { name: "Ластик",       rarity: "о", label: "Обычное",    value: 10,  emoji: "🔳", weight: 27  },
+  { name: "Ручка",        rarity: "н", label: "Необычно",   value: 20,  emoji: "🖊️", weight: 17  },
+  { name: "Листок",       rarity: "р", label: "Редко",      value: 35,  emoji: "📃", weight: 9   },
+  { name: "Тетрадь",      rarity: "э", label: "Эпик",       value: 52,  emoji: "📒", weight: 5   },
+  { name: "Учебник",      rarity: "л", label: "Легендарно", value: 67,  emoji: "📓", weight: 1.5 },
+  { name: "Наушки ИПХОН", rarity: "с", label: "Секрет",     value: 999, emoji: "🎧", weight: 0.5 },
 ];
 const WHEEL2 = [
-  { name: "ЧОКОПАЙ",        rarity: "о", label: "Обычно",       value: 25,  emoji: "🍫", weight: 45 },
-  { name: "СОЛЁНЫЕ ПАЛОЧКИ", rarity: "н", label: "Необычно",    value: 35,  emoji: "🥨", weight: 27 },
-  { name: "ЙОТА",           rarity: "р", label: "Редко",        value: 50,  emoji: "🧃", weight: 16 },
-  { name: "ДЖАМПЕР",        rarity: "э", label: "Эпик",         value: 75,  emoji: "🧥", weight: 8  },
-  { name: "ЧОКОБОЙ",        rarity: "л", label: "Легендарно",   value: 100, emoji: "🍪", weight: 3  },
-  { name: "Немцы",          rarity: "с", label: "Секрет",       value: 440, emoji: "🇩🇪", weight: 1 },
+  { name: "ЧОКОПАЙ",         rarity: "о", label: "Обычно",     value: 25,  emoji: "🍫", weight: 45 },
+  { name: "СОЛЁНЫЕ ПАЛОЧКИ", rarity: "н", label: "Необычно",   value: 35,  emoji: "🥨", weight: 27 },
+  { name: "ЙОТА",            rarity: "р", label: "Редко",      value: 50,  emoji: "🧃", weight: 16 },
+  { name: "ДЖАМПЕР",         rarity: "э", label: "Эпик",       value: 75,  emoji: "🧥", weight: 8  },
+  { name: "ЧОКОБОЙ",         rarity: "л", label: "Легендарно", value: 100, emoji: "🍪", weight: 3  },
+  { name: "Немцы",           rarity: "с", label: "Секрет",     value: 440, emoji: "🇩🇪", weight: 1 },
 ];
 
 const COST1 = 50, COST2 = 67;
-/* Шансы улучшения по редкости ЦЕЛИ; Бомж-цель — 95% (в списке его не было) */
+/* Шансы улучшения по редкости ЦЕЛИ; цель «Бомж» — 95% (в вашем списке его не было) */
 const UPGRADE_CHANCE = { "б": 95.0, "о": 88.0, "н": 75.5, "р": 50.0, "э": 37.6, "л": 16.2, "с": 3.6 };
 const RANK = { "б": 0, "о": 1, "н": 2, "р": 3, "э": 4, "л": 5, "с": 6 };
+const RARE_LABEL = { "б": "Бомж", "о": "Обычное", "н": "Необычно", "р": "Редко", "э": "Эпик", "л": "Легендарно", "с": "Секрет" };
 
 const PROMOS = {
   "QUICKBYTE": { type: "coins", amount: 100, msg: "+100 ₽ на баланс!" },
@@ -280,14 +299,25 @@ const ADVENT_REWARDS = [
 ];
 
 /* ================= СОСТОЯНИЕ ================= */
-let state = JSON.parse(localStorage.getItem("kazik30") || "null") || {
-  coins: 500, inventory: [], promoUsed: [], freeSpins: 0,
-  advent: null, // { start: "2026-12-10", claimed: 0, lastDate: "" }
-};
+let state = null;
+try {
+  state = JSON.parse(localStorage.getItem("kazik30") || "null");
+} catch (e) { state = null; }
+if (!state || typeof state !== "object") {
+  state = { coins: 500, inventory: [], promoUsed: [], freeSpins: 0, advent: null };
+}
 let uidCounter = state.inventory.reduce((m, it) => Math.max(m, it.uid || 0), 0);
 function save() { localStorage.setItem("kazik30", JSON.stringify(state)); }
 function $(id) { return document.getElementById(id); }
 const todayStr = () => new Date().toISOString().slice(0, 10);
+
+/* ================= СБРОС ПРОГРЕССА ================= */
+$("resetLink").addEventListener("click", () => {
+  if (confirm("Точно сбросить весь прогресс? Баланс, инвентарь и календарь обнулятся.")) {
+    localStorage.removeItem("kazik30");
+    location.reload();
+  }
+});
 
 /* ================= ВКЛАДКИ ================= */
 document.querySelectorAll(".tab-btn").forEach(btn =>
@@ -299,8 +329,82 @@ document.querySelectorAll(".tab-btn").forEach(btn =>
   })
 );
 
+/* ================= СНЕГ ================= */
+(function () {
+  const canvas = $("snow-bg"), ctx = canvas.getContext("2d");
+  let flakes = [];
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  function initFlakes() {
+    const count = Math.floor(window.innerWidth / 12);
+    flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 2.6 + 1.1,
+      speed: Math.random() * 1.1 + 0.35,
+      drift: Math.random() * 0.6 - 0.3,
+      phase: Math.random() * Math.PI * 2,
+      opacity: Math.random() * 0.5 + 0.3
+    }));
+  }
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#fff";
+    for (const f of flakes) {
+      f.y += f.speed;
+      f.phase += 0.012;
+      f.x += f.drift + Math.sin(f.phase) * 0.4;
+      if (f.y > canvas.height + 5) { f.y = -5; f.x = Math.random() * canvas.width; }
+      if (f.x > canvas.width + 5) f.x = -5;
+      if (f.x < -5) f.x = canvas.width + 5;
+      ctx.globalAlpha = f.opacity;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(loop);
+  }
+  resize(); initFlakes();
+  window.addEventListener("resize", () => { resize(); initFlakes(); });
+  loop();
+})();
+
+/* ================= КОНФЕТТИ ================= */
+function confettiBurst(count) {
+  const colors = ["#ffc94d", "#7c5cff", "#ff7ce0", "#2fbf71", "#ff5555"];
+  for (let i = 0; i < count; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+    document.body.appendChild(c);
+    const fall = 2200 + Math.random() * 1800;
+    const sway = (Math.random() - 0.5) * 200;
+    c.animate([
+      { transform: `translate(0, 0) rotate(0deg)`, opacity: 1 },
+      { transform: `translate(${sway}px, ${window.innerHeight + 40}px) rotate(${sway * 4}deg)`, opacity: 0.9 }
+    ], { duration: fall, easing: "ease-in" });
+    setTimeout(() => c.remove(), fall);
+  }
+}
+
 /* ================= КОЛЕСО ================= */
 const COLORS = ["#4a4a5a", "#3a4166", "#2d7a4f", "#2d6a9e", "#7a3fb0", "#a8842c", "#c2185b"];
+
+function updateSpinButtons() {
+  const b = $("spin1Btn");
+  if (state.freeSpins > 0) {
+    b.classList.add("free");
+    b.textContent = "Крутить бесплатно!";
+  } else {
+    b.classList.remove("free");
+    b.textContent = "Крутить! (50 ₽)";
+  }
+}
 
 function createWheel({ canvasId, btnId, infoId, prizes, cost, isFreeSpinEligible }) {
   const canvas = $(canvasId), ctx = canvas.getContext("2d");
@@ -354,17 +458,25 @@ function createWheel({ canvasId, btnId, infoId, prizes, cost, isFreeSpinEligible
     updateHUD();
 
     const idx = pickIdx();
-    const target = Math.PI * 2 * 6 + (-idx * sector - (rotation % (Math.PI * 2)));
-    rotation = target;
+    /* Всегда крутим минимум 6 оборотов вперёд и точно останавливаемся на секторе idx */
+    const delta = Math.PI * 2 * 6
+      + ((-idx * sector - (rotation % (Math.PI * 2))) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    rotation += delta;
     draw();
     canvas.style.transform = `rotate(${rotation}rad)`;
 
     setTimeout(() => {
       const p = prizes[idx];
       uidCounter++;
-      state.inventory.push({ uid: uidCounter, wheel: prizes === WHEEL1 ? 1 : 2, name: p.name, rarity: p.rarity, label: p.label, value: p.value, emoji: p.emoji });
+      state.inventory.push({
+        uid: uidCounter, wheel: prizes === WHEEL1 ? 1 : 2,
+        name: p.name, rarity: p.rarity, label: p.label,
+        value: p.value, emoji: p.emoji, img: p.img || null
+      });
       save(); updateHUD(); renderUpgradeForm();
+      const rare = p.rarity === "с" || p.rarity === "л";
       showToast(`${usedFree ? "🎁 Бесплатный прокрут: " : "🎉 "}«${p.name}» (${p.label})!`);
+      if (rare) confettiBurst(p.rarity === "с" ? 80 : 40);
       $(infoId).textContent = `${p.emoji} ${p.name} — уже в инвентаре`;
       spinning = false;
       updateHUD();
@@ -376,20 +488,11 @@ function createWheel({ canvasId, btnId, infoId, prizes, cost, isFreeSpinEligible
 createWheel({ canvasId: "wheel1", btnId: "spin1Btn", infoId: "info1", prizes: WHEEL1, cost: COST1, isFreeSpinEligible: true });
 createWheel({ canvasId: "wheel2", btnId: "spin2Btn", infoId: "info2", prizes: WHEEL2, cost: COST2, isFreeSpinEligible: false });
 
-/* Кнопка колеса 1 показывает «Бесплатно», если есть подарочные прокруты */
-setInterval(() => {
-  const b = $("spin1Btn");
-  if (state.freeSpins > 0 && !b.classList.contains("free")) {
-    b.classList.add("free"); b.textContent = "Крутить бесплатно!";
-  } else if (state.freeSpins === 0 && b.classList.contains("free")) {
-    b.classList.remove("free"); b.textContent = "Крутить! (50 ₽)";
-  }
-}, 300);
-
 /* ================= УЛУЧШЕНИЕ ================= */
 function renderUpgradeForm() {
-  const from = $("upFrom"), to = $("upTo");
-  const savedFrom = from.value;
+  const from = $("upFrom");
+  const savedUid = +from.value || 0;
+  const stillThere = state.inventory.some(i => i.uid === savedUid);
   from.innerHTML = '<option value="">— выберите предмет из инвентаря —</option>';
   state.inventory.forEach(it => {
     const o = document.createElement("option");
@@ -397,18 +500,18 @@ function renderUpgradeForm() {
     o.textContent = `${it.emoji} ${it.name} (${it.label}, колесо ${it.wheel})`;
     from.appendChild(o);
   });
-  from.value = savedFrom;
+  from.value = stillThere ? savedUid : "";
   fillTargetSelect();
 }
 
 function fillTargetSelect() {
-  const from = $("upFrom"), to = $("upTo");
+  const to = $("upTo");
   to.innerHTML = '<option value="">— сначала выберите предмет —</option>';
   $("upChance").textContent = "";
   $("upWarn").textContent = "";
   $("upBtn").disabled = true;
-  if (!from.value) return;
-  const src = state.inventory.find(i => i.uid === +from.value);
+  if (!$("upFrom").value) return;
+  const src = state.inventory.find(i => i.uid === +$("upFrom").value);
   if (!src) return;
   const pool = (src.wheel === 1 ? WHEEL1 : WHEEL2).filter(p => RANK[p.rarity] > RANK[src.rarity]);
   if (!pool.length) {
@@ -424,10 +527,14 @@ function fillTargetSelect() {
 }
 
 $("upFrom").addEventListener("change", fillTargetSelect);
+
 $("upTo").addEventListener("change", () => {
   if (!$("upTo").value) { $("upChance").textContent = ""; $("upBtn").disabled = true; return; }
   const src = state.inventory.find(i => i.uid === +$("upFrom").value);
-  const tgt = ($srcWheel => $srcWheel)(src.wheel === 1 ? WHEEL1 : WHEEL2).find(p => p.name === $("upTo").value);
+  if (!src) return;
+  const pool = src.wheel === 1 ? WHEEL1 : WHEEL2;
+  const tgt = pool.find(p => p.name === $("upTo").value);
+  if (!tgt) return;
   $("upChance").textContent = `Шанс успеха: ${UPGRADE_CHANCE[tgt.rarity]}%`;
   $("upBtn").disabled = false;
 });
@@ -439,11 +546,11 @@ $("upBtn").addEventListener("click", () => {
   if (!src || !tgt) return;
   const chance = UPGRADE_CHANCE[tgt.rarity];
   const success = Math.random() * 100 < chance;
-  // убираем исходный предмет в любом случае
   state.inventory = state.inventory.filter(i => i.uid !== src.uid);
   if (success) {
     uidCounter++;
-    state.inventory.push({ uid: uidCounter, wheel: src.wheel, name: tgt.name, rarity: tgt.rarity, label: tgt.label, value: tgt.value, emoji: tgt.emoji });
+    state.inventory.push({ uid: uidCounter, wheel: src.wheel, name: tgt.name, rarity: tgt.rarity, label: tgt.label, value: tgt.value, emoji: tgt.emoji, img: tgt.img || null });
+    confettiBurst(30);
     showToast(`✨ Удача! «${src.name}» стал «${tgt.name}»!`);
   } else {
     showToast(`💥 Провал! «${src.name}» рассыпался и пропал...`);
@@ -463,14 +570,16 @@ function renderInventory() {
   state.inventory.forEach(it => {
     const row = document.createElement("div");
     row.className = "item";
-    const sticker = it.img ? `<img src="${it.img}" style="width:40px;height:40px;object-fit:cover;border-radius:8px">` : `<span class="emoji">${it.emoji}</span>`;
+    const sticker = it.img
+      ? `<img src="${it.img}" style="width:40px;height:40px;object-fit:cover;border-radius:8px">`
+      : `<span class="emoji">${it.emoji}</span>`;
     row.innerHTML = `
       ${sticker}
       <span class="info">
         <div class="name">${it.name}</div>
         <div class="price">Цена на бирже: ${it.value} ₽</div>
       </span>
-      <span class="rarity r-${it.rarity}">${it.label}</span>
+      <span class="rarity r-${it.rarity}">${RARE_LABEL[it.rarity] || it.label}</span>
       <button class="btn sell" data-uid="${it.uid}">Продать</button>`;
     list.appendChild(row);
   });
@@ -478,9 +587,10 @@ function renderInventory() {
     btn.addEventListener("click", e => {
       const uid = +e.target.dataset.uid;
       const item = state.inventory.find(i => i.uid === uid);
+      if (!item) return;
       state.coins += item.value;
       state.inventory = state.inventory.filter(i => i.uid !== uid);
-      save(); updateHUD(); renderUpgradeForm();
+      save(); updateHUD(); renderUpgradeForm(); updateSpinButtons();
       showToast(`📈 Продано «${item.name}» за ${item.value} ₽`);
     })
   );
@@ -496,9 +606,10 @@ $("promoBtn").addEventListener("click", () => {
   state.promoUsed.push(code);
   if (promo.type === "coins") state.coins += promo.amount;
   if (promo.type === "spin1") state.freeSpins += 1;
-  save(); updateHUD();
+  save(); updateHUD(); updateSpinButtons();
   $("promoInput").value = "";
   showToast(`🎟 Промокод ${code}: ${promo.msg}`);
+  confettiBurst(25);
 });
 $("promoInput").addEventListener("keydown", e => { if (e.key === "Enter") $("promoBtn").click(); });
 
@@ -532,8 +643,9 @@ function renderAdvent() {
         if (reward.type === "spin1") state.freeSpins += 1;
         state.advent.claimed = d + 1;
         state.advent.lastDate = todayStr();
-        save(); updateHUD(); renderAdvent();
+        save(); updateHUD(); updateSpinButtons(); renderAdvent();
         showToast(`📅 День ${d + 1}: получено — ${reward.text}!`);
+        confettiBurst(25);
       });
       cell.appendChild(btn);
     } else if (done) {
@@ -551,6 +663,7 @@ function updateHUD() {
   $("invCount").textContent = state.inventory.length;
   $("freeSpins").textContent = state.freeSpins;
   renderInventory();
+  updateSpinButtons();
 }
 
 let toastTimer;
@@ -569,3 +682,4 @@ renderAdvent();
 </script>
 </body>
 </html>
+
