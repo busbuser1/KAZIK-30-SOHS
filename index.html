@@ -44,6 +44,9 @@
     font-family: inherit; transition: background .2s;
   }
   .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tab-btn.admin-btn { border-color: #e05555; color: #e05555; }
+  .tab-btn.admin-btn.active { background: #e05555; color: #fff; }
+  #adminTabBtn { display: none; } /* показывается только после промокода UPredSKY */
 
   main { max-width: 1150px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; }
   section {
@@ -152,6 +155,28 @@
   }
   .promo-note { margin-top: 10px; font-size: .8rem; color: #6a7096; line-height: 1.5; }
 
+  /* Админ-панель */
+  .admin-console {
+    background: #0c0e18; border: 1px solid #2c3252; border-radius: 12px;
+    padding: 12px; min-height: 180px; max-height: 260px; overflow-y: auto;
+    font-family: Consolas, monospace; font-size: .85rem; line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  .admin-console .cmd { color: var(--gold); }
+  .admin-console .ok { color: #5fd08a; }
+  .admin-console .err { color: #e05555; }
+  .admin-console .info { color: #9aa0c3; }
+  .cmd-row { display: flex; gap: 10px; }
+  .cmd-row input {
+    flex: 1; background: #0c0e18; color: var(--text); border: 1px solid #2c3252;
+    border-radius: 10px; padding: 11px; font-size: 1rem; font-family: Consolas, monospace;
+  }
+  .cmd-help { font-size: .82rem; color: #9aa0c3; line-height: 1.7; margin-top: 12px; }
+  .cmd-help code {
+    background: #0c0e18; border: 1px solid #2c3252; border-radius: 6px;
+    padding: 1px 6px; color: var(--gold); font-family: Consolas, monospace;
+  }
+
   /* Адвент-календарь */
   .advent-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .advent-day {
@@ -214,6 +239,7 @@
   <button class="tab-btn" data-tab="pgFarm">💵 Фарм денег</button>
   <button class="tab-btn" data-tab="pgPromo">🎟 Промокоды</button>
   <button class="tab-btn" data-tab="pgAdvent">📅 Адвент-календарь</button>
+  <button class="tab-btn admin-btn" data-tab="pgAdmin" id="adminTabBtn">🛠 Админ</button>
 </div>
 
 <main>
@@ -313,6 +339,26 @@
     </section>
   </div>
 
+  <!-- АДМИН-ПАНЕЛЬ (открывается промокодом UPredSKY) -->
+  <div class="tab-page" id="pgAdmin">
+    <section style="max-width:640px">
+      <h2>🛠 Админ-панель — командная строка</h2>
+      <div class="admin-console" id="adminLog"></div>
+      <div class="cmd-row">
+        <input id="adminCmdInput" placeholder="Введите команду, например: \money 100" autocomplete="off">
+        <button class="btn" id="adminCmdBtn" style="width:auto;padding:11px 20px">▶</button>
+      </div>
+      <p class="cmd-help">
+        <code>\money [число]</code> — выдать деньги на баланс<br>
+        <code>\free koleso 1</code> — выдать бесплатный прокрут колеса предметов<br>
+        <code>\free koleso 2</code> — выдать бесплатный прокрут колеса НИШТЯКОВ<br>
+        <code>\free piniata</code> — выдать бесплатную пиньяту<br>
+        <code>\random object</code> — выдать случайный предмет<br>
+        <code>\help</code> — показать список команд
+      </p>
+    </section>
+  </div>
+
   <!-- АДВЕНТ -->
   <div class="tab-page" id="pgAdvent">
     <section>
@@ -372,7 +418,7 @@ const UPGRADE_CHANCE = { "б": 95.0, "о": 88.0, "н": 75.5, "р": 50.0, "э": 3
 const RANK = { "б": 0, "о": 1, "н": 2, "р": 3, "э": 4, "л": 5, "с": 6 };
 const RARE_LABEL = { "б": "Бомж", "о": "Обычное", "н": "Необычно", "р": "Редко", "э": "Эпик", "л": "Легендарно", "с": "Секрет" };
 
-/* Секретные промокоды — видны только вам, игроки их не видят в интерфейсе */
+/* Секретные промокоды */
 const PROMOS = {
   "QUICKBYTE":        { type: "coins",  amount: 100, msg: "+100 ₽ на баланс!" },
   "ZENMODE":          { type: "coins",  amount: 500, msg: "+500 ₽ на баланс!" },
@@ -384,6 +430,9 @@ const PROMOS = {
   "INOLLE":           { type: "pinata",              msg: "1 бесплатная пиньята!" },
   "IPHONE":           { type: "item",  item: "Наушки ИПХОН", msg: "Наушки ИПХОН отправлены в инвентарь!" },
 };
+
+/* Секретный админ-промокод */
+const ADMIN_PROMO = "UPREDSKY";
 
 const ADVENT_REWARDS = [
   { type: "coins", amount: 100, text: "100 ₽" },
@@ -406,6 +455,8 @@ if (!state || typeof state !== "object") {
 state.farmClicks = state.farmClicks || 0;
 state.farmEarned = state.farmEarned || 0;
 state.freePinatas = state.freePinatas || 0;
+state.freeSpins2 = state.freeSpins2 || 0;
+state.adminUnlocked = !!state.adminUnlocked;
 let uidCounter = state.inventory.reduce((m, it) => Math.max(m, it.uid || 0), 0);
 function save() { localStorage.setItem("kazik30", JSON.stringify(state)); }
 function $(id) { return document.getElementById(id); }
@@ -496,13 +547,21 @@ function confettiBurst(count) {
 const COLORS = ["#4a4a5a", "#3a4166", "#2d7a4f", "#2d6a9e", "#7a3fb0", "#a8842c", "#c2185b"];
 
 function updateSpinButtons() {
-  const b = $("spin1Btn");
+  const b1 = $("spin1Btn");
   if (state.freeSpins > 0) {
-    b.classList.add("free");
-    b.textContent = "Крутить бесплатно!";
+    b1.classList.add("free");
+    b1.textContent = "Крутить бесплатно!";
   } else {
-    b.classList.remove("free");
-    b.textContent = "Крутить! (50 ₽)";
+    b1.classList.remove("free");
+    b1.textContent = "Крутить! (50 ₽)";
+  }
+  const b2 = $("spin2Btn");
+  if (state.freeSpins2 > 0) {
+    b2.classList.add("free");
+    b2.textContent = "Крутить бесплатно!";
+  } else {
+    b2.classList.remove("free");
+    b2.textContent = "Крутить! (67 ₽)";
   }
 }
 
@@ -517,7 +576,7 @@ function updatePinataButton() {
   }
 }
 
-function createWheel({ canvasId, btnId, infoId, prizes, cost, isFreeSpinEligible }) {
+function createWheel({ canvasId, btnId, infoId, prizes, cost, freeField }) {
   const canvas = $(canvasId), ctx = canvas.getContext("2d");
   const R = 300, C = 300;
   const sector = Math.PI * 2 / prizes.length;
@@ -556,8 +615,8 @@ function createWheel({ canvasId, btnId, infoId, prizes, cost, isFreeSpinEligible
   $(btnId).addEventListener("click", () => {
     if (spinning) return;
     let usedFree = false;
-    if (isFreeSpinEligible && state.freeSpins > 0) {
-      state.freeSpins--; usedFree = true;
+    if (state[freeField] > 0) {
+      state[freeField]--; usedFree = true;
     } else if (state.coins < cost) {
       $(infoId).textContent = "Не хватает рублей! Продайте предмет на бирже 💸";
       return;
@@ -596,8 +655,8 @@ function createWheel({ canvasId, btnId, infoId, prizes, cost, isFreeSpinEligible
   });
 }
 
-createWheel({ canvasId: "wheel1", btnId: "spin1Btn", infoId: "info1", prizes: WHEEL1, cost: COST1, isFreeSpinEligible: true });
-createWheel({ canvasId: "wheel2", btnId: "spin2Btn", infoId: "info2", prizes: WHEEL2, cost: COST2, isFreeSpinEligible: false });
+createWheel({ canvasId: "wheel1", btnId: "spin1Btn", infoId: "info1", prizes: WHEEL1, cost: COST1, freeField: "freeSpins" });
+createWheel({ canvasId: "wheel2", btnId: "spin2Btn", infoId: "info2", prizes: WHEEL2, cost: COST2, freeField: "freeSpins2" });
 
 /* ================= ПИНЬАТА ================= */
 let pinataOpening = false;
@@ -793,17 +852,35 @@ function renderInventory() {
       if (!item) return;
       state.coins += item.value;
       state.inventory = state.inventory.filter(i => i.uid !== uid);
-      save(); updateHUD(); renderUpgradeForm(); updateSpinButtons();
+      save(); updateHUD(); renderUpgradeForm();
       showToast(`📈 Продано «${item.name}» за ${item.value} ₽`);
     })
   );
 }
 
 /* ================= ПРОМОКОДЫ ================= */
+function unlockAdmin() {
+  state.adminUnlocked = true;
+  save();
+  $("adminTabBtn").style.display = "";
+  showToast("🛠 Админ-панель разблокирована! Новая вкладка внизу меню");
+  confettiBurst(60);
+}
+
 $("promoBtn").addEventListener("click", () => {
   const code = $("promoInput").value.trim().toUpperCase();
   if (!code) return;
   if (state.promoUsed.includes(code)) { showToast("Этот промокод уже использован 🙂"); return; }
+
+  /* Секретный админ-промокод */
+  if (code === ADMIN_PROMO) {
+    state.promoUsed.push(code);
+    save();
+    $("promoInput").value = "";
+    unlockAdmin();
+    return;
+  }
+
   const promo = PROMOS[code];
   if (!promo) { showToast("Такого промокода нет 🤔"); return; }
   state.promoUsed.push(code);
@@ -821,12 +898,98 @@ $("promoBtn").addEventListener("click", () => {
       });
     }
   }
-  save(); updateHUD(); updateSpinButtons(); updatePinataButton();
+  save(); updateHUD();
   $("promoInput").value = "";
   showToast(`🎟 Промокод активирован: ${promo.msg}`);
   confettiBurst(25);
 });
 $("promoInput").addEventListener("keydown", e => { if (e.key === "Enter") $("promoBtn").click(); });
+
+/* ================= АДМИН-КОМАНДЫ ================= */
+function adminLog(msg, cls) {
+  const box = $("adminLog");
+  const line = document.createElement("div");
+  line.className = cls || "info";
+  line.textContent = msg;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function giveItemByTpl(tpl, prefix) {
+  uidCounter++;
+  state.inventory.push({
+    uid: uidCounter, wheel: tpl.wheel || 0,
+    name: tpl.name, rarity: tpl.rarity, label: tpl.label,
+    value: tpl.value, emoji: tpl.emoji, img: tpl.img || null
+  });
+  save(); updateHUD(); renderUpgradeForm();
+}
+
+function runAdminCommand(raw) {
+  const cmd = raw.trim().toLowerCase();
+  if (!cmd) return;
+  adminLog("> " + raw, "cmd");
+
+  const parts = cmd.split(/\s+/);
+
+  if (parts[0] === "\\money") {
+    const n = Math.floor(+(parts[1] || NaN));
+    if (!n || n <= 0) { adminLog("Ошибка: укажите сумму. Пример: \\money 100", "err"); return; }
+    state.coins += n;
+    save(); updateHUD();
+    adminLog(`OK: выдано ${n} ₽. Баланс: ${state.coins} ₽`, "ok");
+    showToast(`🛠 Админ: выдано ${n} ₽`);
+    return;
+  }
+
+  if (parts[0] === "\\free" && parts[1] === "koleso" && parts[2] === "1") {
+    state.freeSpins += 1;
+    save(); updateHUD();
+    adminLog(`OK: +1 бесплатный прокрут колеса предметов (всего: ${state.freeSpins})`, "ok");
+    showToast("🛠 Админ: +1 прокрут колеса предметов");
+    return;
+  }
+
+  if (parts[0] === "\\free" && parts[1] === "koleso" && parts[2] === "2") {
+    state.freeSpins2 += 1;
+    save(); updateHUD();
+    adminLog(`OK: +1 бесплатный прокрут колеса НИШТЯКОВ (всего: ${state.freeSpins2})`, "ok");
+    showToast("🛠 Админ: +1 прокрут колеса НИШТЯКОВ");
+    return;
+  }
+
+  if (parts[0] === "\\free" && parts[1] === "piniata") {
+    state.freePinatas += 1;
+    save(); updateHUD();
+    adminLog(`OK: +1 бесплатная пиньята (всего: ${state.freePinatas})`, "ok");
+    showToast("🛠 Админ: +1 бесплатная пиньята");
+    return;
+  }
+
+  if (parts[0] === "\\random" && parts[1] === "object") {
+    const pool = [...WHEEL1, ...WHEEL2, ...PINATA_PRIZES];
+    const tpl = pool[Math.floor(Math.random() * pool.length)];
+    giveItemByTpl(tpl);
+    adminLog(`OK: выпал случайный предмет ${tpl.emoji} ${tpl.name} (${tpl.label}, ${tpl.value} ₽)`, "ok");
+    showToast(`🛠 Админ: выдан ${tpl.emoji} ${tpl.name}`);
+    confettiBurst(30);
+    return;
+  }
+
+  if (parts[0] === "\\help") {
+    adminLog("Команды: \\money [число] · \\free koleso 1 · \\free koleso 2 · \\free piniata · \\random object", "info");
+    return;
+  }
+
+  adminLog("Неизвестная команда. Введите \\help для списка команд", "err");
+}
+
+$("adminCmdBtn").addEventListener("click", () => {
+  runAdminCommand($("adminCmdInput").value);
+  $("adminCmdInput").value = "";
+  $("adminCmdInput").focus();
+});
+$("adminCmdInput").addEventListener("keydown", e => { if (e.key === "Enter") $("adminCmdBtn").click(); });
 
 /* ================= АДВЕНТ-КАЛЕНДАРЬ ================= */
 function initAdvent() {
@@ -858,7 +1021,7 @@ function renderAdvent() {
         if (reward.type === "spin1") state.freeSpins += 1;
         state.advent.claimed = d + 1;
         state.advent.lastDate = todayStr();
-        save(); updateHUD(); updateSpinButtons(); renderAdvent();
+        save(); updateHUD(); renderAdvent();
         showToast(`📅 День ${d + 1}: получено — ${reward.text}!`);
         confettiBurst(25);
       });
@@ -892,6 +1055,12 @@ function showToast(text) {
   toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
 }
 
+/* Если админ уже разблокирован ранее — показываем вкладку сразу */
+if (state.adminUnlocked) {
+  $("adminTabBtn").style.display = "";
+  adminLog("🛠 Админ-режим активен. Введите команду или \\help", "info");
+}
+
 initAdvent();
 updateHUD();
 renderUpgradeForm();
@@ -899,6 +1068,7 @@ renderAdvent();
 </script>
 </body>
 </html>
+
 
 
 
